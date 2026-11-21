@@ -39,6 +39,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" href="/s/kadikoy-damgio-cafe"><span class="badge bg-success me-1">Hafta 4</span>Müşteri Kartı (/s)</a>
                         </li>
+                        @if (SignInManager.IsSignedIn(User) && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Cashier)))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-bold" asp-controller="Desk" asp-action="Index"><span class="badge bg-warning text-dark me-1">Kasa</span>Kasa Paneli</a>
+                            </li>
+                        }
                         @if (SignInManager.IsSignedIn(User) && User.IsInRole(Roles.Admin))
                         {
                             <li class="nav-item">

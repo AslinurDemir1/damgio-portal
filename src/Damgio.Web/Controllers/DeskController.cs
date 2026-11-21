@@ -1,5 +1,5 @@
-
 using Damgio.Core.Constants;
+using Damgio.Core.Entities;
 using Damgio.Core.Enums;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
@@ -148,5 +148,110 @@ public class DeskController : Controller
         model.Cards = results;
 
         return View(model);
+    }
+
+    // POST: /Desk/AddStamp
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddStamp(int cardId, int shopId, string? query)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (userId == null)
+            return Challenge();
+
+        var card = await _context.StampCards
+            .Include(c => c.Program)
+            .FirstOrDefaultAsync(c => c.Id == cardId && c.Program != null && c.Program.ShopId == shopId);
+
+        if (card == null)
+        {
+            TempData["ErrorMessage"] = "Damga kartı bulunamadı.";
+            return RedirectToAction(nameof(Index), new { shopId, query });
+        }
+
+        var now = DateTime.UtcNow;
+        var program = card.Program!;
+        var nextStamps = card.CurrentStamps + 1;
+        card.LifetimeStamps += 1;
+
+        if (nextStamps >= program.RequiredStamps)
+        {
+            card.CurrentStamps = 0; // Karar D08: Döngü sıfırlanır
+            _context.StampEvents.Add(new StampEvent
+            {
+                StampCardId = card.Id,
+                Type = StampEventType.RewardEarned,
+                Source = StampSource.Manual,
+                ActorUserId = userId,
+                CreatedAt = now
+            });
+            TempData["SuccessMessage"] = $"Tebrikler! Müşteri {program.RewardName} ödülünü kazandı. Damga döngüsü sıfırlandı.";
+        }
+        else
+        {
+            card.CurrentStamps = nextStamps;
+            _context.StampEvents.Add(new StampEvent
+            {
+                StampCardId = card.Id,
+                Type = StampEventType.Stamp,
+                Source = StampSource.Manual,
+                ActorUserId = userId,
+                CreatedAt = now
+            });
+            TempData["SuccessMessage"] = $"Müşteriye 1 manuel damga başarıyla eklendi ({card.CurrentStamps} / {program.RequiredStamps}).";
+        }
+
+        card.LastStampAt = now;
+        card.UpdatedAt = now;
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Index), new { shopId, query });
+    }
+
+    // POST: /Desk/RedeemReward
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RedeemReward(int cardId, int shopId, string? query)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (userId == null)
+            return Challenge();
+
+        var card = await _context.StampCards
+            .Include(c => c.Program)
+            .Include(c => c.Events)
+            .FirstOrDefaultAsync(c => c.Id == cardId && c.Program != null && c.Program.ShopId == shopId);
+
+        if (card == null)
+        {
+            TempData["ErrorMessage"] = "Damga kartı bulunamadı.";
+            return RedirectToAction(nameof(Index), new { shopId, query });
+        }
+
+        var earnedCount = card.Events.Count(e => e.Type == StampEventType.RewardEarned);
+        var usedCount = card.Events.Count(e => e.Type == StampEventType.RewardUsed);
+        var available = earnedCount - usedCount;
+
+        if (available <= 0)
+        {
+            TempData["ErrorMessage"] = "Müşterinin kullanabileceği ödülü bulunmuyor.";
+            return RedirectToAction(nameof(Index), new { shopId, query });
+        }
+
+        var now = DateTime.UtcNow;
+        _context.StampEvents.Add(new StampEvent
+        {
+            StampCardId = card.Id,
+            Type = StampEventType.RewardUsed,
+            Source = StampSource.Manual,
+            ActorUserId = userId,
+            CreatedAt = now
+        });
+
+        card.UpdatedAt = now;
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"{card.Program?.RewardName} ödülü başarıyla kullandırıldı!";
+        return RedirectToAction(nameof(Index), new { shopId, query });
     }
 }

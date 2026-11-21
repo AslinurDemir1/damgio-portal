@@ -1,4 +1,3 @@
-
 @model Damgio.Web.Models.Desk.DeskIndexViewModel
 
 @{
@@ -8,27 +7,44 @@
 <div class="container py-4">
 
     <div class="mb-4">
-        <h2 class="fw-bold">Kasiyer Paneli</h2>
+        <h2 class="fw-bold">Kasiyer Paneli (/Desk)</h2>
         <p class="text-muted">
-            Müşteri kartlarını bulun, damga ve ödül işlemlerini yönetin.
+            Müşteri kartlarını bulun, manuel damga basın ve hak edilen ödülleri kullandırın.
         </p>
     </div>
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <h5 class="card-title mb-3">Müşteri Ara</h5>
+    @* Bildirim Mesajları *@
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm" role="alert">
+            <strong>İşlem Başarılı:</strong> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm" role="alert">
+            <strong>Hata:</strong> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4 rounded-4 border-0">
+        <div class="card-body p-4">
+            <h5 class="card-title fw-bold mb-3">🔍 Müşteri Ara</h5>
 
             <form asp-controller="Desk" asp-action="Index" method="get">
                 <div class="row g-3">
 
                     <div class="col-md-4">
-                        <label for="shopId" class="form-label">
-                            İşletme
+                        <label for="shopId" class="form-label fw-semibold">
+                            İşletme Şubesi
                         </label>
 
                         <select id="shopId"
                                 name="shopId"
-                                class="form-select"
+                                class="form-select rounded-3"
                                 required>
                             <option value="">İşletme seçiniz</option>
 
@@ -43,14 +59,14 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="query" class="form-label">
-                            Müşteri bilgisi
+                        <label for="query" class="form-label fw-semibold">
+                            Müşteri Bilgisi
                         </label>
 
                         <input id="query"
                                name="query"
                                type="text"
-                               class="form-control"
+                               class="form-control rounded-3"
                                value="@Model.SearchQuery"
                                placeholder="Telefon, e-posta veya kart numarası"
                                maxlength="100" />
@@ -58,9 +74,9 @@
 
                     <div class="col-md-2 d-flex align-items-end">
                         <button type="submit"
-                                class="btn btn-primary w-100">
+                                class="btn btn-primary w-100 rounded-3 py-2 fw-semibold">
                             <i class="bi bi-search"></i>
-                            Ara
+                            Kartı Bul
                         </button>
                     </div>
 
@@ -71,17 +87,17 @@
 
     @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
     {
-        <div class="mb-3">
-            <h5>Arama Sonuçları</h5>
-            <span class="text-muted">
-                @Model.Cards.Count müşteri kartı bulundu.
+        <div class="mb-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Arama Sonuçları</h5>
+            <span class="badge bg-secondary">
+                @Model.Cards.Count kart bulundu
             </span>
         </div>
 
         @if (Model.Cards.Count == 0)
         {
-            <div class="alert alert-info">
-                Aradığınız kriterlere uygun müşteri kartı bulunamadı.
+            <div class="alert alert-info rounded-4">
+                Aradığınız kriterlere uygun müşteri kartı bulunamadı. Lütfen telefon veya e-posta bilgisini kontrol ediniz.
             </div>
         }
         else
@@ -95,69 +111,87 @@
                         : 0;
 
                     <div class="col-12 col-lg-6">
-                        <div class="card shadow-sm h-100">
-                            <div class="card-body">
+                        <div class="card shadow-sm h-100 rounded-4 border-0" style="background-color: var(--damgio-cream, #fffaf4);">
+                            <div class="card-body p-4">
 
-                                <div class="d-flex justify-content-between">
+                                <div class="d-flex justify-content-between align-items-start">
                                     <div>
-                                        <h5 class="fw-bold mb-1">
+                                        <h5 class="fw-bold mb-1" style="color: var(--damgio-forest-deep, #2d5e4e);">
                                             @card.CustomerName
                                         </h5>
-                                        <span class="text-muted">
-                                            Kart #@card.CardId
+                                        <span class="text-muted small">
+                                            Kart #@card.CardId · Program: @card.ProgramName
                                         </span>
                                     </div>
 
-                                    <span class="badge bg-primary align-self-start">
+                                    <span class="badge bg-success align-self-start">
                                         @card.ShopName
                                     </span>
                                 </div>
 
-                                <hr />
+                                <hr class="my-3 opacity-25" />
 
-                                <p class="mb-1">
-                                    <strong>E-posta:</strong>
-                                    @(card.Email ?? "Belirtilmemiş")
-                                </p>
-
-                                <p class="mb-3">
-                                    <strong>Telefon:</strong>
-                                    @(card.PhoneNumber ?? "Belirtilmemiş")
-                                </p>
-
-                                <p class="mb-1">
-                                    <strong>Program:</strong>
-                                    @card.ProgramName
-                                </p>
-
-                                <p class="mb-2">
-                                    <strong>Damga:</strong>
-                                    @card.CurrentStamps / @card.RequiredStamps
-                                </p>
-
-                                <div class="progress mb-3" style="height: 10px;">
-                                    <div class="progress-bar"
-                                         role="progressbar"
-                                         style="width: @(progress)%"
-                                         aria-valuenow="@progress"
-                                         aria-valuemin="0"
-                                         aria-valuemax="100">
+                                <div class="row small mb-3">
+                                    <div class="col-6">
+                                        <span class="text-muted d-block">E-posta</span>
+                                        <span class="fw-semibold">@(card.Email ?? "Belirtilmemiş")</span>
+                                    </div>
+                                    <div class="col-6">
+                                        <span class="text-muted d-block">Telefon</span>
+                                        <span class="fw-semibold">@(card.PhoneNumber ?? "Belirtilmemiş")</span>
                                     </div>
                                 </div>
 
-                                <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <div class="mb-2 d-flex justify-content-between align-items-center">
+                                    <span class="small text-muted">Damga İlerlemesi:</span>
+                                    <strong class="small">@card.CurrentStamps / @card.RequiredStamps Damga</strong>
+                                </div>
+
+                                <div class="damgio-progress mb-3">
+                                    <div class="damgio-progress-bar"
+                                         style="width: @(progress)%">
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between flex-wrap gap-2 small mb-3">
                                     <span class="text-muted">
-                                        Toplam damga: @card.LifetimeStamps
+                                        Toplam Damga: <strong>@card.LifetimeStamps</strong>
                                     </span>
 
-                                    <span class="badge bg-success">
-                                        Kullanılabilir ödül: @card.AvailableRewards
+                                    <span class="badge @(card.AvailableRewards > 0 ? "bg-success" : "bg-secondary")">
+                                        Kullanılabilir Ödül: @card.AvailableRewards Adet
                                     </span>
                                 </div>
 
-                                <div class="mt-3">
-                                    <strong>Ödül:</strong>
-                                    @card.RewardName
+                                <div class="p-2 rounded-3 mb-3 small" style="background-color: var(--damgio-paper-alt, #f8f4ed);">
+                                    🎁 <strong>Kazanılan Ödül:</strong> @card.RewardName
+                                </div>
+
+                                @* Kasiyer Aksiyon Butonları *@
+                                <div class="row g-2 pt-2 border-top">
+                                    <div class="col-6">
+                                        <form asp-controller="Desk" asp-action="AddStamp" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="cardId" value="@card.CardId" />
+                                            <input type="hidden" name="shopId" value="@Model.SelectedShopId" />
+                                            <input type="hidden" name="query" value="@Model.SearchQuery" />
+                                            <button type="submit" class="btn btn-success w-100 rounded-pill py-2 small fw-semibold">
+                                                ➕ 1 Damga Bas
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <div class="col-6">
+                                        <form asp-controller="Desk" asp-action="RedeemReward" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="cardId" value="@card.CardId" />
+                                            <input type="hidden" name="shopId" value="@Model.SelectedShopId" />
+                                            <input type="hidden" name="query" value="@Model.SearchQuery" />
+                                            <button type="submit" class="btn btn-warning w-100 rounded-pill py-2 small fw-semibold text-dark"
+                                                    disabled="@(card.AvailableRewards <= 0)">
+                                                🎁 Ödülü Kullan
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
 
                             </div>
