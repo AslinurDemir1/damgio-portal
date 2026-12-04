@@ -95,7 +95,7 @@ Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE
 - [x] Web API full CRUD + Swagger (W3)
 - [x] Form validation (W2)
 - [x] Login + ≥ 2 roles (W1–W2, Zehra)
-- [ ] Admin panel (W3–W7)
+- [x] Admin panel (W2–W5: Shops, Programs, ShopMembers, Devices, Metrics & Reports)
 - [x] Mobile-friendly UI (W4, W8)
 - [x] README with setup + migration steps
 - [x] No secrets in repo
@@ -103,6 +103,14 @@ Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE
 ## 7. Work log
 
 Newest first.
+
+### 2026-12-04 — Week 5: Admin Metrics/Reporting, NFC Device Management & Desk Security (Aslınur)
+
+- NFC Device Management: `DevicesController` (`/Devices`) implemented for Admin to list, create, toggle active status, delete, and rotate SHA-256 keys (`RotatedAt`) for NFC tokmak devices; one-time NTAG URL (`/s/{slug}/tap?k=...`) shown upon creation/rotation (D09) and integrated into `Shops/Details`.
+- Admin Metrics & Reporting: `AdminController` (`/Admin` and `/Admin/Reports`) enhanced with live KPI cards, shop-by-shop performance metrics, NFC vs Manual stamp distribution, daily activity breakdown, recent audit events, and UTF-8 BOM CSV export (`/Admin/ExportReportsCsv`) via `AdminMetricsCalculator`.
+- Cashier Desk Hardening: Added `ShopMembers` authorization checks (`CanAccessShopAsync`), active shop/program guards, and database transactions (D07) to `DeskController.AddStamp` and `DeskController.RedeemReward`, plus customer `FullName` search in `/Desk`.
+- Navigation & Documentation: Updated `_Layout.cshtml`, `Home/Index.cshtml`, `docs/tasks/Hafta05.md`, and `docs/videos/Hafta05.md`.
+- **Left for Zehra (W5 & W6 Handover):** `POST /api/v1/auth/token` JWT Bearer authentication for `damgio-ios` (D05), Week 5 PR review & merge (D11), and taking over project leadership for W6–9.
 
 ### 2026-11-09 — Week 4 completion: Mobile-friendly Customer Card (/s/{slug}), NFC/QR Tap Flow & API (Aslınur & Zehra)
 

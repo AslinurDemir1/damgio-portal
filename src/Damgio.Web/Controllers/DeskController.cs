@@ -61,21 +61,23 @@ public class DeskController : Controller
 
         var model = new DeskIndexViewModel
         {
-            SelectedShopId = shopId,
+            SelectedShopId = shopId ?? (shops.Count == 1 ? shops[0].Id : null),
             SearchQuery = query?.Trim(),
             Shops = shops
         };
 
         // İşletme seçilmediyse veya arama yapılmadıysa
         // müşteri kartlarını listeleme.
-        if (!shopId.HasValue ||
+        if (!model.SelectedShopId.HasValue ||
             string.IsNullOrWhiteSpace(model.SearchQuery))
         {
             return View(model);
         }
 
+        var targetShopId = model.SelectedShopId.Value;
+
         // Gönderilen işletme kullanıcının yetkisinde mi?
-        if (!shops.Any(s => s.Id == shopId.Value))
+        if (!shops.Any(s => s.Id == targetShopId))
             return Forbid();
 
         var searchText = model.SearchQuery;
@@ -85,18 +87,19 @@ public class DeskController : Controller
         var cardsQuery = _context.StampCards
             .AsNoTracking()
             .Where(c => c.Program != null &&
-                        c.Program.ShopId == shopId.Value)
+                        c.Program.ShopId == targetShopId)
             .Join(
                 _userManager.Users.AsNoTracking(),
                 card => card.UserId,
                 user => user.Id,
                 (card, user) => new { Card = card, User = user });
 
-        // Kart numarası, e-posta veya telefon ile ara.
+        // Kart numarası, ad soyad, e-posta veya telefon ile ara.
         var isCardId = int.TryParse(searchText, out var cardId);
 
         cardsQuery = cardsQuery.Where(x =>
             (isCardId && x.Card.Id == cardId) ||
+            EF.Functions.ILike(x.User.FullName, pattern) ||
             (x.User.Email != null &&
              EF.Functions.ILike(x.User.Email, pattern)) ||
             (x.User.PhoneNumber != null &&
@@ -159,8 +162,14 @@ public class DeskController : Controller
         if (userId == null)
             return Challenge();
 
+        if (!await CanAccessShopAsync(userId, shopId))
+            return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
         var card = await _context.StampCards
-            .Include(c => c.Program)
+            .Include(c => c.Program!)
+                .ThenInclude(p => p.Shop!)
             .FirstOrDefaultAsync(c => c.Id == cardId && c.Program != null && c.Program.ShopId == shopId);
 
         if (card == null)
@@ -169,8 +178,14 @@ public class DeskController : Controller
             return RedirectToAction(nameof(Index), new { shopId, query });
         }
 
-        var now = DateTime.UtcNow;
         var program = card.Program!;
+        if (program.Shop is null || !program.Shop.IsActive || !program.IsActive)
+        {
+            TempData["ErrorMessage"] = "İşletme veya sadakat programı şu anda pasif olduğu için damga eklenemez.";
+            return RedirectToAction(nameof(Index), new { shopId, query });
+        }
+
+        var now = DateTime.UtcNow;
         var nextStamps = card.CurrentStamps + 1;
         card.LifetimeStamps += 1;
 
@@ -204,6 +219,7 @@ public class DeskController : Controller
         card.LastStampAt = now;
         card.UpdatedAt = now;
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return RedirectToAction(nameof(Index), new { shopId, query });
     }
@@ -217,14 +233,26 @@ public class DeskController : Controller
         if (userId == null)
             return Challenge();
 
+        if (!await CanAccessShopAsync(userId, shopId))
+            return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
         var card = await _context.StampCards
-            .Include(c => c.Program)
+            .Include(c => c.Program!)
+                .ThenInclude(p => p.Shop!)
             .Include(c => c.Events)
             .FirstOrDefaultAsync(c => c.Id == cardId && c.Program != null && c.Program.ShopId == shopId);
 
         if (card == null)
         {
             TempData["ErrorMessage"] = "Damga kartı bulunamadı.";
+            return RedirectToAction(nameof(Index), new { shopId, query });
+        }
+
+        if (card.Program?.Shop is null || !card.Program.Shop.IsActive)
+        {
+            TempData["ErrorMessage"] = "İşletme pasif durumda olduğu için ödül kullandırılamaz.";
             return RedirectToAction(nameof(Index), new { shopId, query });
         }
 
@@ -250,8 +278,21 @@ public class DeskController : Controller
 
         card.UpdatedAt = now;
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
-        TempData["SuccessMessage"] = $"{card.Program?.RewardName} ödülü başarıyla kullandırıldı!";
+        TempData["SuccessMessage"] = $"{card.Program.RewardName} ödülü başarıyla kullandırıldı!";
         return RedirectToAction(nameof(Index), new { shopId, query });
+    }
+
+    private async Task<bool> CanAccessShopAsync(string userId, int shopId)
+    {
+        if (User.IsInRole(Roles.Admin))
+        {
+            return true;
+        }
+
+        return await _context.ShopMembers
+            .AsNoTracking()
+            .AnyAsync(m => m.ShopId == shopId && m.UserId == userId);
     }
 }

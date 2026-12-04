@@ -76,4 +76,24 @@ public class DeviceKeyHelperTests
         var isValid = DeviceKeyHelper.VerifyKey(key!, hash!);
         Assert.False(isValid);
     }
+
+    [Fact]
+    public void GenerateRandomKey_ProducesUniqueUrlSafeKeys()
+    {
+        var key1 = DeviceKeyHelper.GenerateRandomKey();
+        var key2 = DeviceKeyHelper.GenerateRandomKey();
+
+        Assert.NotEqual(key1, key2);
+        Assert.True(key1.Length >= 24);
+        Assert.DoesNotContain("+", key1);
+        Assert.DoesNotContain("/", key1);
+        Assert.DoesNotContain("=", key1);
+        Assert.True(DeviceKeyHelper.VerifyKey(key1, DeviceKeyHelper.ComputeHash(key1)));
+    }
+
+    [Fact]
+    public void GenerateRandomKey_TooShortLength_ThrowsArgumentOutOfRangeException()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => DeviceKeyHelper.GenerateRandomKey(8));
+    }
 }

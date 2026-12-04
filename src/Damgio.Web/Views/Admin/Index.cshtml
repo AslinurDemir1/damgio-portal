@@ -1,89 +1,222 @@
+@model Damgio.Web.Models.Admin.AdminDashboardViewModel
+
 @{
     ViewData["Title"] = "Yönetim Paneli";
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h1 class="h2 mb-1">Damgio Yönetim Paneli</h1>
-                    <p class="text-muted mb-0">Hoş geldiniz, <strong>@User.Identity?.Name</strong> (Yönetici)</p>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Damgio Yönetim Paneli</h1>
+            <p class="text-muted mb-0">Hoş geldiniz, <strong>@User.Identity?.Name</strong> (Yönetici)</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a asp-action="Reports" class="btn btn-dark btn-sm px-3">📊 Detaylı Raporlar & CSV</a>
+            <span class="badge bg-success px-3 py-2 fs-6">Admin Yetkisi Aktif</span>
+        </div>
+    </div>
+
+    @* Canlı Sistem KPI Kartları *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">İşletmeler</div>
+                    <div class="h3 fw-bold mb-0">@Model.ActiveShops <span class="fs-6 text-muted fw-normal">/ @Model.TotalShops</span></div>
+                    <div class="small text-muted mt-1">@Model.ActivePrograms aktif program</div>
                 </div>
-                <span class="badge bg-success px-3 py-2 fs-6">Admin Yetkisi Aktif</span>
             </div>
-
-            <div class="row g-4 mb-4">
-                <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-0 border-start border-primary border-4">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <h3 class="h5 mb-0 fw-bold">İşletme ve Personel Yönetimi</h3>
-                                <span class="fs-3">☕</span>
-                            </div>
-                            <p class="text-muted mb-4">
-                                Sisteme yeni kafeler ve şubeler ekleyin, şube detaylarından kasiyer/personel (ShopMembers) ataması yapın ve yönetin.
-                            </p>
-                            <div class="d-flex gap-2">
-                                <a asp-controller="Shops" asp-action="Index" class="btn btn-primary">İşletmeleri Listele</a>
-                                <a asp-controller="Shops" asp-action="Create" class="btn btn-outline-primary">+ Yeni İşletme</a>
-                            </div>
-                        </div>
-                    </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Müşteri Kartları</div>
+                    <div class="h3 fw-bold mb-0">@Model.TotalCards</div>
+                    <div class="small text-muted mt-1">@Model.TotalCustomers tekil müşteri</div>
                 </div>
-
-                <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-0 border-start border-info border-4">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <h3 class="h5 mb-0 fw-bold">Damga Programları</h3>
-                                <span class="fs-3">🎯</span>
-                            </div>
-                            <p class="text-muted mb-4">
-                                Şubelere özel damga hedefleri (ör. 7+1), ödül tanımları ve sahteciliği önleyen damga soğuma sürelerini yapılandırın.
-                            </p>
-                            <div class="d-flex gap-2">
-                                <a asp-controller="Programs" asp-action="Index" class="btn btn-info text-white">Programları Listele</a>
-                                <a asp-controller="Programs" asp-action="Create" class="btn btn-outline-info">+ Yeni Program</a>
-                            </div>
-                        </div>
-                    </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Toplam Damga</div>
+                    <div class="h3 fw-bold mb-0 text-primary">@Model.TotalStampsGiven</div>
+                    <div class="small text-muted mt-1">NFC: @Model.TotalTapStamps &bull; Kasa: @Model.TotalManualStamps</div>
                 </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Ödüller</div>
+                    <div class="h3 fw-bold mb-0 text-success">@Model.TotalRewardsEarned <span class="fs-6 text-muted fw-normal">kazanılan</span></div>
+                    <div class="small text-muted mt-1">@Model.TotalRewardsUsed kullanılan &bull; @Model.PendingRewards bekleyen</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                <div class="col-md-12">
-                    <div class="card shadow-sm border-0 border-start border-warning border-4">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div>
-                                    <h3 class="h5 mb-1 fw-bold">Web API & Swagger (v1)</h3>
-                                    <p class="text-muted mb-0 small">iOS istemcisi ve entegrasyonlar için RESTful damga kartı CRUD uç noktaları</p>
-                                </div>
-                                <span class="fs-3">⚡</span>
-                            </div>
-                            <p class="text-muted mb-3">
-                                <code>/api/v1/stampcards</code> üzerinden kart sorgulama, oluşturma, damga ekleme/güncelleme ve silme işlemleri aktiftir. Etkileşimli Swagger UI arayüzü ile test edebilirsiniz.
-                            </p>
-                            <div class="d-flex gap-2">
-                                <a href="/swagger" target="_blank" class="btn btn-warning text-dark fw-bold">
-                                    Swagger Dokümantasyonunu Aç &rarr;
-                                </a>
-                                <a href="/api/v1/stampcards" target="_blank" class="btn btn-outline-secondary">
-                                    Ham JSON API (/api/v1/stampcards)
-                                </a>
-                            </div>
-                        </div>
+    @* Yönetim Modülleri *@
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h3 class="h5 mb-0 fw-bold">İşletme ve Personel Yönetimi</h3>
+                        <span class="fs-3">☕</span>
+                    </div>
+                    <p class="text-muted mb-4">
+                        Sisteme yeni kafeler ve şubeler ekleyin, şube detaylarından kasiyer/personel (ShopMembers) ataması yapın ve yönetin.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a asp-controller="Shops" asp-action="Index" class="btn btn-primary">İşletmeleri Listele</a>
+                        <a asp-controller="Shops" asp-action="Create" class="btn btn-outline-primary">+ Yeni İşletme</a>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div class="card shadow-sm border-0 bg-light p-4 text-center">
-                <p class="text-muted mb-2 small">
-                    Damgio Portalı &bull; BLM4581 Ağ Tabanlı Teknolojiler ve Uygulamaları &bull; 3. Hafta: Web API (Swagger) & ShopMembers
-                </p>
-                <div>
-                    <a asp-controller="Home" asp-action="Index" class="btn btn-link btn-sm text-decoration-none">Ana Sayfaya Dön</a>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h3 class="h5 mb-0 fw-bold">Damga Programları</h3>
+                        <span class="fs-3">🎯</span>
+                    </div>
+                    <p class="text-muted mb-4">
+                        Şubelere özel damga hedefleri (ör. 7+1), ödül tanımları ve sahteciliği önleyen damga soğuma sürelerini yapılandırın.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a asp-controller="Programs" asp-action="Index" class="btn btn-info text-white">Programları Listele</a>
+                        <a asp-controller="Programs" asp-action="Create" class="btn btn-outline-info">+ Yeni Program</a>
+                    </div>
                 </div>
             </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h3 class="h5 mb-1 fw-bold">NFC Sayaç Cihazları (Tokmaklar)</h3>
+                            <p class="text-muted mb-0 small">Aktif cihaz: @Model.ActiveDevices / @Model.TotalDevices</p>
+                        </div>
+                        <span class="fs-3">📲</span>
+                    </div>
+                    <p class="text-muted mb-4">
+                        Masa veya kasa NFC tokmaklarını tanımlayın, tek kullanımlık NTAG URL'lerini üretin ve SHA-256 anahtar rotasyonu (D09) yapın.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a asp-controller="Devices" asp-action="Index" class="btn btn-success">Cihazları Yönet</a>
+                        <a asp-controller="Devices" asp-action="Create" class="btn btn-outline-success">+ Yeni Cihaz</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0 border-start border-dark border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h3 class="h5 mb-0 fw-bold">Metrikler ve Raporlama</h3>
+                        <span class="fs-3">📊</span>
+                    </div>
+                    <p class="text-muted mb-4">
+                        Şube bazlı damga hacimlerini, NFC dokunma / kasa manuel oranlarını, ödül kullanım dönüşümünü inceleyin ve CSV olarak dışa aktarın.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Reports" class="btn btn-dark">Raporları Aç</a>
+                        <a asp-action="ExportReportsCsv" class="btn btn-outline-dark">CSV İndir</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h3 class="h5 mb-1 fw-bold">Web API & Swagger (v1)</h3>
+                            <p class="text-muted mb-0 small">iOS istemcisi ve entegrasyonlar için RESTful damga kartı ve müşteri API uç noktaları</p>
+                        </div>
+                        <span class="fs-3">⚡</span>
+                    </div>
+                    <p class="text-muted mb-3">
+                        <code>/api/v1/stampcards</code>, <code>/api/v1/me/cards</code> ve <code>/api/v1/tap</code> uç noktaları aktiftir. Etkileşimli Swagger UI arayüzü ile test edebilirsiniz.
+                    </p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="/swagger" target="_blank" class="btn btn-warning text-dark fw-bold">
+                            Swagger Dokümantasyonunu Aç &rarr;
+                        </a>
+                        <a asp-controller="Desk" asp-action="Index" class="btn btn-outline-secondary">
+                            Kasiyer Paneli (/Desk)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Son İşlemler Özeti *@
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0 fw-bold">Son Damga ve Ödül Hareketleri</h2>
+            <a asp-action="Reports" class="btn btn-sm btn-outline-secondary">Tümünü Gör &rarr;</a>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.RecentEvents.Any())
+            {
+                <div class="p-4 text-center text-muted">
+                    Henüz kaydedilmiş bir damga veya ödül hareketi bulunmuyor.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarih</th>
+                                <th>İşletme</th>
+                                <th>Müşteri</th>
+                                <th>İşlem</th>
+                                <th>Kaynak</th>
+                                <th>Detay</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ev in Model.RecentEvents)
+                            {
+                                <tr>
+                                    <td class="small text-muted">@ev.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="fw-semibold">@ev.ShopName</td>
+                                    <td>
+                                        <div>@ev.CustomerName</div>
+                                        @if (!string.IsNullOrEmpty(ev.CustomerEmail))
+                                        {
+                                            <div class="small text-muted">@ev.CustomerEmail</div>
+                                        }
+                                    </td>
+                                    <td><span class="badge @ev.EventBadgeClass">@ev.EventTypeLabel</span></td>
+                                    <td class="small">@ev.SourceLabel</td>
+                                    <td class="small text-muted">@(ev.DetailLabel ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 bg-light p-3 text-center">
+        <p class="text-muted mb-1 small">
+            Damgio Portalı &bull; BLM4581 Ağ Tabanlı Teknolojiler ve Uygulamaları &bull; 5. Hafta: Admin Metrik/Raporlama & NFC Cihaz Yönetimi
+        </p>
+        <div>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-link btn-sm text-decoration-none">Ana Sayfaya Dön</a>
         </div>
     </div>
 </div>

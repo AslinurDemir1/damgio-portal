@@ -10,4 +10,5 @@ public class ShopDetailsViewModel
     public required Shop Shop { get; set; }
     public List<ShopMemberViewModel> Members { get; set; } = new();
     public ShopMemberInputModel NewMember { get; set; } = new();
+    public List<DeviceListItemViewModel> Devices { get; set; } = new();
 }

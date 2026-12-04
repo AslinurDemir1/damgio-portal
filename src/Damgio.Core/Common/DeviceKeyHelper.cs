@@ -25,6 +25,23 @@ public static class DeviceKeyHelper
     }
 
     /// <summary>
+    /// NFC sayaç cihazı için URL güvenli, kriptografik olarak rastgele bir gizli anahtar üretir.
+    /// </summary>
+    public static string GenerateRandomKey(int byteLength = 24)
+    {
+        if (byteLength < 12)
+        {
+            throw new ArgumentOutOfRangeException(nameof(byteLength), "Anahtar en az 12 byte uzunluğunda olmalıdır.");
+        }
+
+        var bytes = RandomNumberGenerator.GetBytes(byteLength);
+        return Convert.ToBase64String(bytes)
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
+    }
+
+    /// <summary>
     /// İstemciden gelen ham anahtarın veritabanındaki KeyHash ile eşleşip eşleşmediğini doğrular.
     /// </summary>
     public static bool VerifyKey(string rawKey, string expectedHash)
