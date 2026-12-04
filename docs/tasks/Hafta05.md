@@ -42,17 +42,17 @@ Branch: `aslinur` → PR → Zehra review eder (D11: merge commit).
 
 Branch: `zehra` (veya `feat/jwt-auth`) → PR → Aslınur review eder.
 
-- [ ] **Web API JWT Kimlik Doğrulama ve `POST /api/v1/auth/token` (Karar D05 & §5 API v1):**
+- [x] **Web API JWT Kimlik Doğrulama ve `POST /api/v1/auth/token` (Karar D05 & §5 API v1):** *(6. hafta dalında: `zehra/week6`)*
   - `Damgio.Web` projesine `Microsoft.AspNetCore.Authentication.JwtBearer` paketini ekleme.
   - `Program.cs` içinde MVC için Cookie, API (`/api/v1/...`) için JWT Bearer (ve Swagger Bearer kilidi) yapılandırmasını kurma; JWT signing key bilgisini `user-secrets` / ortam değişkeninden okuma (Karar D10 — koda şifre/gizli anahtar yazılmaz).
   - `AuthController` (`POST /api/v1/auth/token`) oluşturma: e-posta + şifre doğrulaması ile kullanıcı rolleri (`Admin`, `Cashier`, `Customer`) içeren JWT üretip dönme.
   - `CustomerController` (`/api/v1/me/cards`, `/api/v1/tap`) ve `StampCardsController` (`/api/v1/stampcards`) uç noktalarında JWT Bearer yetkilerini (`[Authorize(AuthenticationSchemes = ...)]` ve `Admin` rol koruması) doğrulama.
-  - `contracts/openapi-v1.json` dosyasını `/api/v1/auth/token` ve JWT şeması ile güncelleme; `damgio-ios` projesinde giriş akışını bağlama.
+  - `contracts/openapi-v1.json` dosyasını `/api/v1/auth/token` ve JWT şeması ile güncelleme; `damgio-ios` projesinde giriş akışını bağlama *(sözleşme güncellendi; iOS bağlantısı Hafta 6 listesinde)*.
 - [ ] **5. Hafta Kod İncelemesi ve Merge (Karar D11):**
   - Aslınur'un `aslinur` dalından açtığı 5. hafta PR'ını GitHub üzerinden inceleme.
   - Yerelde `/Devices`, `/Admin`, `/Admin/Reports`, CSV indirme ve `/Desk` yetki/arama akışlarını test etme.
   - `dotnet test` sonuçlarını doğrulayıp **merge commit** (squash yok) ile `main` dalına birleştirme.
-- [ ] **6. Hafta Liderlik Devri (Hafta 6–9):**
+- [x] **6. Hafta Liderlik Devri (Hafta 6–9):** *(`docs/tasks/Hafta06.md`)*
   - `README.md` ve `docs/ENGINEERING.md` takvimine göre 6. haftadan itibaren proje liderliğini devralma ve `docs/tasks/Hafta06.md` planını hazırlama.
 
 ---

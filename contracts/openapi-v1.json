@@ -6,6 +6,97 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/auth/token": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "E-posta ve şifre ile JWT erişim anahtarı üretir.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Giriş başarılı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası (VALIDATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-posta veya şifre hatalı (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Çok fazla hatalı deneme (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Token sahibi kullanıcının bilgileri ve rolleri.",
+        "responses": {
+          "200": {
+            "description": "Kullanıcı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/StampCards": {
       "get": {
         "tags": [
@@ -53,6 +144,26 @@
                   "items": {
                     "$ref": "#/components/schemas/StampCardDto"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış (Bearer token yok veya süresi dolmuş)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin rolü gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -115,6 +226,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış (Bearer token yok veya süresi dolmuş)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin rolü gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -150,6 +281,26 @@
           },
           "404": {
             "description": "Belirtilen ID ile kart bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış (Bearer token yok veya süresi dolmuş)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin rolü gerekli",
             "content": {
               "application/json": {
                 "schema": {
@@ -218,6 +369,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış (Bearer token yok veya süresi dolmuş)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin rolü gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -251,6 +422,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış (Bearer token yok veya süresi dolmuş)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin rolü gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -269,7 +460,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "": "#/components/schemas/CustomerCardSummaryDto"
+                    "$ref": "#/components/schemas/CustomerCardSummaryDto"
                   }
                 }
               }
@@ -280,7 +471,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ApiErrorResponse"
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -300,7 +491,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "": "#/components/schemas/TapRequest"
+                "$ref": "#/components/schemas/TapRequest"
               }
             }
           }
@@ -311,7 +502,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/TapResponseDto"
+                  "$ref": "#/components/schemas/TapResponseDto"
                 }
               }
             }
@@ -321,7 +512,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ApiErrorResponse"
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -331,7 +522,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ApiErrorResponse"
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -341,7 +532,485 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ApiErrorResponse"
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/cards/{cardId}/events": {
+      "get": {
+        "tags": [
+          "Customer"
+        ],
+        "summary": "Müşterinin kendi kartının damga / ödül geçmişi (sayfalı).",
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "description": "Damga kartı ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Sayfa (1'den başlar)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Sayfa boyutu (1–100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Tür filtresi: Stamp, RewardEarned, RewardUsed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Geçmiş",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StampEventPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kart yok veya kullanıcıya ait değil (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/desk/shops": {
+      "get": {
+        "tags": [
+          "DeskApi"
+        ],
+        "summary": "Kasiyerin işlem yapabileceği aktif işletmeler (Cashier/Admin).",
+        "responses": {
+          "200": {
+            "description": "İşletmeler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeskShopDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cashier veya Admin rolü gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/desk/shops/{shopId}/cards": {
+      "get": {
+        "tags": [
+          "DeskApi"
+        ],
+        "summary": "İşletmedeki kartları kart no, ad soyad, e-posta veya telefonla arar (en fazla 50).",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "İşletme ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "description": "Kart numarası ya da 2–100 karakter metin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kartlar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeskCardDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Arama metni geçersiz (VALIDATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bu işletmede yetki yok (PERMISSION_DENIED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/desk/shops/{shopId}/cards/{cardId}/stamp": {
+      "post": {
+        "tags": [
+          "DeskApi"
+        ],
+        "summary": "Karta 1 manuel damga basar (D07 soğuma, D08 ödül döngüsü).",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "İşletme ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cardId",
+            "in": "path",
+            "description": "Kart ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Damga basıldı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "İşletme/program pasif (SHOP_INACTIVE) veya kendi kartı (PERMISSION_DENIED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bu işletmede yetki yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kart bu işletmede yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Soğuma süresi dolmadı (COOLDOWN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/desk/shops/{shopId}/cards/{cardId}/redeem": {
+      "post": {
+        "tags": [
+          "DeskApi"
+        ],
+        "summary": "Karttaki kazanılmış bir ödülü kullandırır.",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "İşletme ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cardId",
+            "in": "path",
+            "description": "Kart ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ödül kullandırıldı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ödül yok (VALIDATION), işletme pasif veya kendi kartı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bu işletmede yetki yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kart bu işletmede yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/desk/shops/{shopId}/cards/{cardId}/events": {
+      "get": {
+        "tags": [
+          "DeskApi"
+        ],
+        "summary": "Kartın damga / ödül geçmişi (personel ve cihaz adıyla).",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "İşletme ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cardId",
+            "in": "path",
+            "description": "Kart ID'si",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Sayfa (1'den başlar)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Sayfa boyutu (1–100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Tür filtresi: Stamp, RewardEarned, RewardUsed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Geçmiş",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StampEventPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kimlik doğrulanmamış",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bu işletmede yetki yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kart bu işletmede yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }
@@ -465,6 +1134,16 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "deviceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "sourceLabel": {
+            "type": "string"
           }
         },
         "required": [
@@ -472,7 +1151,9 @@
           "stampCardId",
           "type",
           "source",
-          "createdAt"
+          "createdAt",
+          "typeLabel",
+          "sourceLabel"
         ]
       },
       "StampCardDetailDto": {
@@ -634,10 +1315,14 @@
         "type": "object",
         "properties": {
           "slug": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-zA-Z0-9-]+$"
           },
           "key": {
-            "type": "string"
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200
           }
         },
         "required": [
@@ -696,7 +1381,253 @@
           "shopName",
           "remainingCooldownSeconds"
         ]
+      },
+      "StampEventPageDto": {
+        "type": "object",
+        "properties": {
+          "stampCardId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StampEventDto"
+            }
+          }
+        },
+        "required": [
+          "stampCardId",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages",
+          "items"
+        ]
+      },
+      "TokenRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 256
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "CurrentUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Cashier",
+                "Customer"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "roles"
+        ]
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CurrentUserDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn",
+          "expiresAt",
+          "user"
+        ]
+      },
+      "DeskShopDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DeskCardDto": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "programName": {
+            "type": "string"
+          },
+          "rewardName": {
+            "type": "string"
+          },
+          "currentStamps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requiredStamps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lifetimeStamps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableRewards": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastStampAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "remainingCooldownSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "cardId",
+          "shopId",
+          "shopName",
+          "customerName",
+          "programName",
+          "rewardName",
+          "currentStamps",
+          "requiredStamps",
+          "lifetimeStamps",
+          "availableRewards",
+          "remainingCooldownSeconds"
+        ]
+      },
+      "DeskActionResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "rewardEarned": {
+            "type": "boolean"
+          },
+          "card": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeskCardDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "message",
+          "rewardEarned"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "POST /api/v1/auth/token ile alınan accessToken (\"Bearer \" yazmadan)."
       }
     }
-  }
+  },
+  "security": [
+    {
+      "Bearer": []
+    }
+  ]
 }
