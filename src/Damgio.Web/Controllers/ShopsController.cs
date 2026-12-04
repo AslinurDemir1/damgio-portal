@@ -143,8 +143,9 @@ public class ShopsController : Controller
 
         _context.ShopMembers.Add(member);
 
-        // Kasiyer rolü atandıysa ve kullanıcıda Cashier rolü yoksa Identity rolünü de ekle
-        if (model.Role == Core.Enums.ShopRole.Cashier && !await _userManager.IsInRoleAsync(user, Roles.Cashier))
+        // Şube personeli (Cashier veya Owner) /Desk'e erişebilmeli: Identity Cashier rolü yoksa ekle.
+        // Hangi şubede işlem yapabileceği yine ShopMembers ile sınırlıdır (DeskService).
+        if (!await _userManager.IsInRoleAsync(user, Roles.Cashier) && !await _userManager.IsInRoleAsync(user, Roles.Admin))
         {
             await _userManager.AddToRoleAsync(user, Roles.Cashier);
         }

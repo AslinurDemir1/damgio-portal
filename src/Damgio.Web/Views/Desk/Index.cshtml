@@ -69,6 +69,7 @@
                                class="form-control rounded-3"
                                value="@Model.SearchQuery"
                                placeholder="Ad soyad, telefon, e-posta veya kart numarası"
+                               minlength="1"
                                maxlength="100" />
                     </div>
 
@@ -85,7 +86,12 @@
         </div>
     </div>
 
-    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+    @if (Model.SearchWarning != null)
+    {
+        <div class="alert alert-warning rounded-4">@Model.SearchWarning</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) && Model.SearchWarning == null)
     {
         <div class="mb-3 d-flex justify-content-between align-items-center">
             <h5 class="fw-bold mb-0">Arama Sonuçları</h5>
@@ -167,6 +173,13 @@
                                     🎁 <strong>Kazanılan Ödül:</strong> @card.RewardName
                                 </div>
 
+                                @if (!card.CanStampNow)
+                                {
+                                    <div class="alert alert-light border small py-2 mb-3">
+                                        ⏳ Soğuma süresi: yeni damga için <strong>@card.RemainingCooldownSeconds sn</strong> bekleyin.
+                                    </div>
+                                }
+
                                 @* Kasiyer Aksiyon Butonları *@
                                 <div class="row g-2 pt-2 border-top">
                                     <div class="col-6">
@@ -175,7 +188,8 @@
                                             <input type="hidden" name="cardId" value="@card.CardId" />
                                             <input type="hidden" name="shopId" value="@Model.SelectedShopId" />
                                             <input type="hidden" name="query" value="@Model.SearchQuery" />
-                                            <button type="submit" class="btn btn-success w-100 rounded-pill py-2 small fw-semibold">
+                                            <button type="submit" class="btn btn-success w-100 rounded-pill py-2 small fw-semibold"
+                                                    disabled="@(!card.CanStampNow)">
                                                 ➕ 1 Damga Bas
                                             </button>
                                         </form>
@@ -191,6 +205,15 @@
                                                 🎁 Ödülü Kullan
                                             </button>
                                         </form>
+                                    </div>
+                                    <div class="col-12">
+                                        <a class="btn btn-outline-secondary w-100 rounded-pill py-2 small"
+                                           asp-controller="Desk" asp-action="History"
+                                           asp-route-id="@card.CardId"
+                                           asp-route-shopId="@Model.SelectedShopId"
+                                           asp-route-query="@Model.SearchQuery">
+                                            🕘 İşlem Geçmişi
+                                        </a>
                                     </div>
                                 </div>
 
