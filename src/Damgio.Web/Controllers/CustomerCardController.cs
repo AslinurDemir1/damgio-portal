@@ -4,6 +4,7 @@ using Damgio.Core.Enums;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
 using Damgio.Web.Models.Customer;
+using Damgio.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,11 +20,75 @@ public class CustomerCardController : Controller
 {
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
+    private readonly IStampHistoryService _history;
 
-    public CustomerCardController(AppDbContext context, UserManager<AppUser> userManager)
+    public CustomerCardController(AppDbContext context, UserManager<AppUser> userManager, IStampHistoryService history)
     {
         _context = context;
         _userManager = userManager;
+        _history = history;
+    }
+
+    /// <summary>
+    /// Müşterinin bu işletmedeki kartının tüm damga / ödül geçmişi (StampEvents), sayfalı.
+    /// URL: /s/{slug}/history?page=2
+    /// </summary>
+    [HttpGet("history")]
+    public async Task<IActionResult> History(string slug, int page = 1, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            return NotFound();
+        }
+
+        var normalizedSlug = slug.Trim().ToLowerInvariant();
+
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return RedirectToAction("Login", "Account", new { returnUrl = $"/s/{normalizedSlug}/history" });
+        }
+
+        var userId = _userManager.GetUserId(User);
+        var shop = await _context.Shops
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Slug == normalizedSlug, cancellationToken);
+
+        if (shop is null || userId is null)
+        {
+            return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
+        }
+
+        // Kullanıcının bu işletmedeki en son kullanılan kartı (normalde tek aktif program vardır).
+        var card = await _context.StampCards
+            .AsNoTracking()
+            .Include(c => c.Program)
+            .Where(c => c.UserId == userId && c.Program != null && c.Program.ShopId == shop.Id)
+            .OrderByDescending(c => c.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (card is null)
+        {
+            TempData["WarningMessage"] = "Bu işletmede henüz bir damga kartınız yok.";
+            return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
+        }
+
+        var events = await _history.GetCardEventsAsync(
+            card.Id,
+            new StampHistoryQuery(page, StampHistoryQuery.DefaultPageSize),
+            includeActors: false,
+            cancellationToken);
+
+        return View(new CustomerHistoryViewModel
+        {
+            ShopName = shop.Name,
+            ShopSlug = shop.Slug,
+            ProgramName = card.Program!.Name,
+            RewardName = card.Program.RewardName,
+            CurrentStamps = card.CurrentStamps,
+            RequiredStamps = card.Program.RequiredStamps,
+            LifetimeStamps = card.LifetimeStamps,
+            Events = events
+        });
     }
 
     /// <summary>

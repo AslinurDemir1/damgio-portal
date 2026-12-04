@@ -9,6 +9,7 @@ public class CreateStampCardRequest
 {
     /// <summary>Kart tanımlanacak müşterinin kullanıcı ID'si (AspNetUsers.Id).</summary>
     [Required(ErrorMessage = "Kullanıcı ID (UserId) zorunludur.")]
+    [StringLength(450, ErrorMessage = "Kullanıcı ID en fazla 450 karakter olabilir.")]
     public string UserId { get; set; } = string.Empty;
 
     /// <summary>Bağlanacak sadakat programının ID'si.</summary>

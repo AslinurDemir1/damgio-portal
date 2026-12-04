@@ -1,9 +1,12 @@
+using Damgio.Core.Constants;
 using Damgio.Core.Entities;
 using Damgio.Core.Enums;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
+using Damgio.Web.Auth;
 using Damgio.Web.Models.Api.Common;
 using Damgio.Web.Models.Api.StampCards;
+using Damgio.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +16,10 @@ namespace Damgio.Web.Controllers.Api;
 /// <summary>
 /// Müşteri damga kartları yönetim API'si (v1).
 /// CRUD işlemleri, damga takibi ve ödül döngüsü operasyonlarını sağlar.
+/// Yalnızca Admin rolü erişebilir (ENGINEERING §5); JWT Bearer veya web çerezi kabul edilir.
 /// </summary>
 [ApiController]
+[ApiAuthorize(Roles = Roles.Admin)]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class StampCardsController : ControllerBase
@@ -102,6 +107,18 @@ public class StampCardsController : ControllerBase
 
         var user = await _userManager.FindByIdAsync(card.UserId);
 
+        var actorIds = card.Events
+            .Where(e => e.ActorUserId != null)
+            .Select(e => e.ActorUserId!)
+            .Distinct()
+            .ToList();
+        var actorNames = actorIds.Count == 0
+            ? new Dictionary<string, string>()
+            : await _userManager.Users
+                .AsNoTracking()
+                .Where(u => actorIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FullName);
+
         var detailDto = new StampCardDetailDto
         {
             Id = card.Id,
@@ -128,7 +145,12 @@ public class StampCardsController : ControllerBase
                     StampCardId = e.StampCardId,
                     Type = e.Type.ToString(),
                     Source = e.Source.ToString(),
+                    TypeLabel = StampEventLabels.TypeLabel(e.Type),
+                    SourceLabel = StampEventLabels.SourceLabel(e.Source),
                     ActorUserId = e.ActorUserId,
+                    ActorUserName = e.ActorUserId != null && actorNames.TryGetValue(e.ActorUserId, out var actorName)
+                        ? actorName
+                        : null,
                     DeviceId = e.DeviceId,
                     CreatedAt = e.CreatedAt
                 }).ToList()

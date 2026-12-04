@@ -3,9 +3,11 @@ using Damgio.Core.Entities;
 using Damgio.Core.Enums;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
+using Damgio.Web.Auth;
 using Damgio.Web.Models.Api.Common;
 using Damgio.Web.Models.Api.Customer;
-using Microsoft.AspNetCore.Authorization;
+using Damgio.Web.Models.Api.StampCards;
+using Damgio.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,15 +21,18 @@ namespace Damgio.Web.Controllers.Api;
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
+[ApiAuthorize]
 public class CustomerController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
+    private readonly IStampHistoryService _history;
 
-    public CustomerController(AppDbContext context, UserManager<AppUser> userManager)
+    public CustomerController(AppDbContext context, UserManager<AppUser> userManager, IStampHistoryService history)
     {
         _context = context;
         _userManager = userManager;
+        _history = history;
     }
 
     /// <summary>
@@ -38,7 +43,6 @@ public class CustomerController : ControllerBase
     /// <response code="200">Kartlar başarıyla getirildi</response>
     /// <response code="401">Kullanıcı kimliği doğrulanmamış</response>
     [HttpGet("me/cards")]
-    [Authorize]
     [ProducesResponseType(typeof(IEnumerable<CustomerCardSummaryDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IEnumerable<CustomerCardSummaryDto>>> GetMyCards()
@@ -88,6 +92,52 @@ public class CustomerController : ControllerBase
     }
 
     /// <summary>
+    /// Oturumdaki müşterinin kendi kartının damga / ödül geçmişini (StampEvents) sayfalı olarak döner.
+    /// Başka bir müşterinin kartı istenirse 404 döner (kartın varlığı da sızdırılmaz).
+    /// </summary>
+    /// <param name="cardId">Damga kartı ID'si</param>
+    /// <param name="page">Sayfa (1'den başlar)</param>
+    /// <param name="pageSize">Sayfa boyutu (1–100, varsayılan 20)</param>
+    /// <param name="type">Opsiyonel tür filtresi: Stamp, RewardEarned, RewardUsed</param>
+    /// <response code="200">Geçmiş getirildi</response>
+    /// <response code="401">Kullanıcı kimliği doğrulanmamış</response>
+    /// <response code="404">Kart bulunamadı veya kullanıcıya ait değil</response>
+    [HttpGet("me/cards/{cardId:int}/events")]
+    [ProducesResponseType(typeof(StampEventPageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<StampEventPageDto>> GetMyCardEvents(
+        int cardId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = StampHistoryQuery.DefaultPageSize,
+        [FromQuery] string? type = null,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized(new ApiErrorResponse("UNAUTHENTICATED", "Geçerli bir müşteri oturumu bulunamadı."));
+        }
+
+        var owns = await _context.StampCards
+            .AsNoTracking()
+            .AnyAsync(c => c.Id == cardId && c.UserId == userId, cancellationToken);
+
+        if (!owns)
+        {
+            return NotFound(new ApiErrorResponse("NOT_FOUND", $"{cardId} numaralı damga kartı bulunamadı."));
+        }
+
+        var result = await _history.GetCardEventsAsync(
+            cardId,
+            new StampHistoryQuery(page, pageSize, StampEventLabels.ParseType(type)),
+            includeActors: false,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    /// <summary>
     /// NFC sayaç tokmak dokunma uç noktası (iOS ve API istemcileri için).
     /// Karar D09: Tokmaktan okunan 'key' doğrulanır.
     /// Karar D07: Soğuma süresi kontrol edilir.
@@ -100,7 +150,6 @@ public class CustomerController : ControllerBase
     /// <response code="401">Kullanıcı kimliği doğrulanmamış</response>
     /// <response code="429">Soğuma süresi aktif (Cooldown)</response>
     [HttpPost("tap")]
-    [Authorize]
     [ProducesResponseType(typeof(TapResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]

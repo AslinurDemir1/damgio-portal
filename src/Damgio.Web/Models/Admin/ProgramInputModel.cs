@@ -7,6 +7,7 @@ public class ProgramInputModel
     public int? Id { get; set; }
 
     [Required(ErrorMessage = "Lütfen bir işletme seçiniz.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Lütfen bir işletme seçiniz.")]
     [Display(Name = "İşletme")]
     public int ShopId { get; set; }
 

@@ -43,3 +43,16 @@ public class CustomerStampEventItem
     public DateTime CreatedAt { get; set; }
     public string Description { get; set; } = string.Empty;
 }
+
+/// <summary>/s/{slug}/history: müşterinin kendi kartının tam işlem geçmişi.</summary>
+public class CustomerHistoryViewModel
+{
+    public required string ShopName { get; set; }
+    public required string ShopSlug { get; set; }
+    public required string ProgramName { get; set; }
+    public required string RewardName { get; set; }
+    public int CurrentStamps { get; set; }
+    public int RequiredStamps { get; set; }
+    public int LifetimeStamps { get; set; }
+    public required Damgio.Web.Models.Api.StampCards.StampEventPageDto Events { get; set; }
+}
