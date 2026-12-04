@@ -79,13 +79,31 @@ Reserved slugs: `admin`, `api`, `desk`, `s`, `account`, `login`, `swagger`.
 
 | Method | Route | Who |
 |---|---|---|
-| GET/POST/PUT/DELETE | `/api/v1/stampcards` | Admin (course: full CRUD + Swagger) |
 | POST | `/api/v1/auth/token` | anyone (JWT for iOS) |
+| GET | `/api/v1/auth/me` | any signed-in user |
+| GET/POST/PUT/DELETE | `/api/v1/stampcards` | Admin (course: full CRUD + Swagger) |
 | GET | `/api/v1/me/cards` | Customer |
+| GET | `/api/v1/me/cards/{cardId}/events` | Customer (own card only) |
 | POST | `/api/v1/tap` | Customer |
+| GET | `/api/v1/desk/shops` | Cashier, Admin |
+| GET | `/api/v1/desk/shops/{shopId}/cards?query=` | Cashier (member of shop), Admin |
+| POST | `/api/v1/desk/shops/{shopId}/cards/{cardId}/stamp` | Cashier (member of shop), Admin |
+| POST | `/api/v1/desk/shops/{shopId}/cards/{cardId}/redeem` | Cashier (member of shop), Admin |
+| GET | `/api/v1/desk/shops/{shopId}/cards/{cardId}/events` | Cashier (member of shop), Admin |
+
+Auth (D05): `[ApiAuthorize]` uses the `DamgioApi` policy scheme — `Authorization: Bearer` → JWT, otherwise the
+Identity cookie. JWT claims: `sub`, `email`, `name`, `role` (one per role). Signing key `Jwt:SigningKey`
+from user-secrets / env (D10). 401/403 on `/api` return `ApiErrorResponse` JSON, never a login redirect.
+All `[ApiController]` validation failures return `VALIDATION` with per-field `details`.
+
+Desk rules (W6): cashier acts only in shops where they are a `ShopMember` (Admin everywhere); nobody stamps
+or redeems on their own card; manual stamps obey the cooldown (D07); stamp/redeem lock the card row
+(`SELECT … FOR UPDATE`) inside the transaction. Rules live in `Damgio.Core/Rules/StampRules.cs` and
+`Damgio.Web/Services/DeskService.cs` (shared by `/Desk` and `/api/v1/desk`).
 
 Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE`,
 `INVALID_DEVICE`, `COOLDOWN`, `SLUG_TAKEN`, `ALREADY_USED`, `RATE_LIMITED`, `VALIDATION`, `ALREADY_EXISTS`.
+(`RATE_LIMITED` is also returned by `auth/token` when Identity lockout is active.)
 
 ## 6. Course requirements checklist
 
@@ -95,14 +113,47 @@ Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE
 - [x] Web API full CRUD + Swagger (W3)
 - [x] Form validation (W2)
 - [x] Login + ≥ 2 roles (W1–W2, Zehra)
-- [ ] Admin panel (W3–W7)
-- [ ] Mobile-friendly UI (W4, W8)
+- [x] Admin panel (W2–W5: Shops, Programs, ShopMembers, Devices, Metrics & Reports)
+- [x] Mobile-friendly UI (W4, W8)
 - [x] README with setup + migration steps
 - [x] No secrets in repo
 
 ## 7. Work log
 
 Newest first.
+
+### 2026-12-04 — Week 6: JWT API auth, cashier constraints, StampEvents history, validation hardening (Zehra)
+
+- JWT (D05): `Microsoft.AspNetCore.Authentication.JwtBearer`; `DamgioApi` policy scheme (Bearer → JWT, else cookie); `AuthController` with `POST /api/v1/auth/token` (lockout-aware) and `GET /api/v1/auth/me`; signing key from user-secrets/env (D10); Swagger Bearer "Authorize"; JSON 401/403 for `/api`.
+- Security fix: `StampCardsController` had no `[Authorize]` — now `[ApiAuthorize(Roles = Admin)]`.
+- Cashier constraints: `DeskService` shared by `/Desk` and new `/api/v1/desk/...`; shop-membership check, no self-stamp/self-redeem, cooldown on manual stamps (D07), row lock against double submit. Shop owners added as members also get the `Cashier` role.
+- Domain: `StampRules` (cooldown, reward cycle, reward balance) in `Damgio.Core/Rules`.
+- StampEvents history: `/Desk/History/{id}` (filter + paging, staff/device names), `/s/{slug}/history` for the customer, `GET /api/v1/me/cards/{id}/events`, desk events endpoint; `StampEventDto` gains `typeLabel`, `sourceLabel`, `deviceName`, filled `actorUserName`.
+- Validation hardening: uniform `VALIDATION` error body with field details for all API endpoints; length/range limits on login, register, shop member, program, tap and create-card requests; LIKE wildcards escaped in desk search.
+- Contract: `contracts/openapi-v1.json` — fixed broken `$ref` keys, added auth, history and desk endpoints and the Bearer scheme.
+- Tests: `Week6Tests.cs` (stamp rules, JWT issue/validate/expiry, validation, desk search helpers, history paging).
+- **Next:** W7 — admin panel completion, report/summary screens, security review (plan: Zehra panels, Aslınur security); iOS login + customer cards on the new API.
+
+### 2026-12-04 — Week 5: Admin Metrics/Reporting, NFC Device Management & Desk Security (Aslınur)
+
+- NFC Device Management: `DevicesController` (`/Devices`) implemented for Admin to list, create, toggle active status, delete, and rotate SHA-256 keys (`RotatedAt`) for NFC tokmak devices; one-time NTAG URL (`/s/{slug}/tap?k=...`) shown upon creation/rotation (D09) and integrated into `Shops/Details`.
+- Admin Metrics & Reporting: `AdminController` (`/Admin` and `/Admin/Reports`) enhanced with live KPI cards, shop-by-shop performance metrics, NFC vs Manual stamp distribution, daily activity breakdown, recent audit events, and UTF-8 BOM CSV export (`/Admin/ExportReportsCsv`) via `AdminMetricsCalculator`.
+- Cashier Desk Hardening: Added `ShopMembers` authorization checks (`CanAccessShopAsync`), active shop/program guards, and database transactions (D07) to `DeskController.AddStamp` and `DeskController.RedeemReward`, plus customer `FullName` search in `/Desk`.
+- Navigation & Documentation: Updated `_Layout.cshtml`, `Home/Index.cshtml`, `docs/tasks/Hafta05.md`, and `docs/videos/Hafta05.md`.
+- **Left for Zehra (W5 & W6 Handover):** `POST /api/v1/auth/token` JWT Bearer authentication for `damgio-ios` (D05), Week 5 PR review & merge (D11), and taking over project leadership for W6–9.
+
+### 2026-11-09 — Week 4 completion: Mobile-friendly Customer Card (/s/{slug}), NFC/QR Tap Flow & API (Aslınur & Zehra)
+
+- Customer Card Surface: `CustomerCardController` (`/s/{slug}`) implemented with responsive mobile layout, styled using shared design tokens (`design/tokens.json`).
+- Auto-enrollment: Automatically creates a digital stamp card for authenticated customers visiting the shop's URL.
+- NFC Tap Flow: `/s/{slug}/tap?k=...` endpoint handles counter device taps, SHA-256 key hash verification (D09), cooldown checking (D07) and D08 reward cycle resets.
+- Web API Endpoints: `CustomerController` (`/api/v1/me/cards` and `/api/v1/tap`) for iOS client (`damgio-ios`) and mobile apps.
+- OpenAPI Contract: Updated `contracts/openapi-v1.json` with customer card summary and tap endpoints.
+- UI & Interaction: Real-time cooldown countdown timer in JS, animated stamp grid, celebration notice upon reward earn, and demo tap simulator.
+- Seed Data: Demo shop ("Kadıköy Damgio Cafe"), program ("7 Kahveye 1 İkram"), NFC device, demo customer and cashier accounts added to `DbSeeder.cs`.
+- Unit Tests: 79 unit tests passing (`dotnet test`), verifying SHA-256 hashing, tap logic, cooldown enforcement, and auto-enrollment.
+- Documentation: `docs/tasks/Hafta04.md` and `docs/videos/Hafta04.md` completed.
+- **Next:** W5 — Cashier Desk screen (`/Desk`), manual stamp & reward redemption, and metrics reporting.
 
 ### 2026-11-06 — Week 3 completion: StampCards Web API (Full CRUD + Swagger) & ShopMembers (Aslınur & Zehra)
 

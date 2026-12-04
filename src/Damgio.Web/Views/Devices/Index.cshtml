@@ -1,0 +1,202 @@
+@model Damgio.Web.Models.Admin.DeviceListViewModel
+
+@{
+    ViewData["Title"] = "NFC Cihaz Yönetimi";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="h2 mb-1">
+                @if (!string.IsNullOrWhiteSpace(Model.FilterShopName))
+                {
+                    <span>@Model.FilterShopName &mdash; NFC Cihazları</span>
+                }
+                else
+                {
+                    <span>NFC Sayaç Cihazları (Tokmaklar)</span>
+                }
+            </h1>
+            <p class="text-muted mb-0">
+                Karar D09: Cihaz gizli anahtarları veritabanında yalnızca SHA-256 özeti olarak saklanır.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Create" asp-route-shopId="@Model.FilterShopId" class="btn btn-primary">
+                + Yeni NFC Cihazı Ekle
+            </a>
+            @if (Model.FilterShopId.HasValue)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Tüm Cihazlar</a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @* Tek seferlik düz anahtar ve NTAG URL gösterimi *@
+    @if (!string.IsNullOrWhiteSpace(Model.RevealedKey) && !string.IsNullOrWhiteSpace(Model.RevealedTapUrl))
+    {
+        <div class="card border-warning shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+                <span>
+                    🔑 @(Model.RevealedIsRotation ? "Yenilenen" : "Yeni") Cihaz NTAG Bağlantısı &mdash; @Model.RevealedDeviceName
+                </span>
+                <span class="badge bg-dark text-warning">Tek Seferlik Gösterim</span>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-2">
+                    Güvenlik gereği (Karar D09) bu gizli anahtar sunucuda açık metin olarak saklanmaz ve sayfayı yenilediğinizde bir daha gösterilmez.
+                    Lütfen aşağıdaki URL'yi NFC etiketine (NTAG) yazın veya QR kod olarak kaydedin.
+                </p>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold mb-1">Gizli Anahtar (k)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control font-monospace" id="revealedKeyInput" value="@Model.RevealedKey" readonly />
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyText('revealedKeyInput', this)">Kopyala</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label small fw-bold mb-1">NFC Tokmak (NTAG) Tam URL</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control font-monospace" id="revealedUrlInput" value="@Model.RevealedTapUrl" readonly />
+                        <button class="btn btn-dark" type="button" onclick="copyText('revealedUrlInput', this)">URL'yi Kopyala</button>
+                        <a href="@Model.RevealedTapUrl" target="_blank" class="btn btn-outline-success">Tarayıcıda Test Et</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            @if (!Model.Devices.Any())
+            {
+                <div class="p-5 text-center text-muted">
+                    <p class="mb-3">Henüz kayıtlı bir NFC sayaç cihazı bulunmuyor.</p>
+                    <a asp-action="Create" asp-route-shopId="@Model.FilterShopId" class="btn btn-outline-primary btn-sm">
+                        İlk NFC Cihazını Oluştur
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Cihaz Adı</th>
+                                <th>İşletme</th>
+                                <th>Program</th>
+                                <th>SHA-256 Özet</th>
+                                <th>Dokunma</th>
+                                <th>Durum</th>
+                                <th>Tarih</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Devices)
+                            {
+                                <tr>
+                                    <td class="fw-bold">
+                                        📲 @item.Name
+                                    </td>
+                                    <td>
+                                        <a asp-controller="Shops" asp-action="Details" asp-route-id="@item.ShopId" class="text-decoration-none">
+                                            @item.ShopName
+                                        </a>
+                                    </td>
+                                    <td class="small text-muted">@item.ProgramName</td>
+                                    <td>
+                                        <code class="small">@item.KeyHashPrefix</code>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">@item.TapCount Okutma</span>
+                                    </td>
+                                    <td>
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge bg-success">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Pasif</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">
+                                        <div>@item.CreatedAt.ToString("dd.MM.yyyy")</div>
+                                        @if (item.RotatedAt.HasValue)
+                                        {
+                                            <div class="text-warning-emphasis">Yenilendi: @item.RotatedAt.Value.ToString("dd.MM.yyyy")</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                            <form asp-action="RotateKey" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Anahtar yenilendiğinde mevcut NFC etiketindeki eski URL geçersiz olacaktır. Devam edilsin mi?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <input type="hidden" name="returnShopId" value="@Model.FilterShopId" />
+                                                <button type="submit" class="btn btn-outline-warning btn-sm text-dark" title="Anahtarı Yenile">
+                                                    Anahtar Yenile
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="ToggleStatus" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <input type="hidden" name="returnShopId" value="@Model.FilterShopId" />
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                                    @(item.IsActive ? "Pasife Al" : "Aktifleştir")
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="Delete" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Bu NFC cihazını silmek istediğinize emin misiniz? Geçmiş damga olayları korunacaktır.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <input type="hidden" name="returnShopId" value="@Model.FilterShopId" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copyText(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            navigator.clipboard.writeText(input.value).then(() => {
+                const original = btn.textContent;
+                btn.textContent = "Kopyalandı ✓";
+                setTimeout(() => btn.textContent = original, 2000);
+            });
+        }
+    </script>
+}

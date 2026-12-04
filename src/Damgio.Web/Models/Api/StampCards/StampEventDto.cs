@@ -26,6 +26,39 @@ public class StampEventDto
     /// <summary>NFC cihaz ID'si (varsa).</summary>
     public int? DeviceId { get; set; }
 
+    /// <summary>NFC cihaz adı (varsa).</summary>
+    public string? DeviceName { get; set; }
+
+    /// <summary>Olay türünün Türkçe gösterim metni (ör. "Ödül Kazanıldı").</summary>
+    public string TypeLabel { get; set; } = string.Empty;
+
+    /// <summary>Olay kaynağının Türkçe gösterim metni (ör. "Kasa Manuel").</summary>
+    public string SourceLabel { get; set; } = string.Empty;
+
     /// <summary>Olayın gerçekleştiği tarih ve saat (UTC).</summary>
     public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Sayfalı damga olayı (işlem geçmişi) listesi.
+/// </summary>
+public class StampEventPageDto
+{
+    /// <summary>Damga kartı ID'si.</summary>
+    public int StampCardId { get; set; }
+
+    /// <summary>Sayfa numarası (1'den başlar).</summary>
+    public int Page { get; set; }
+
+    /// <summary>Sayfa başına kayıt sayısı.</summary>
+    public int PageSize { get; set; }
+
+    /// <summary>Filtreye uyan toplam olay sayısı.</summary>
+    public int TotalCount { get; set; }
+
+    /// <summary>Toplam sayfa sayısı.</summary>
+    public int TotalPages => PageSize > 0 ? (int)Math.Ceiling(TotalCount / (double)PageSize) : 0;
+
+    /// <summary>Bu sayfadaki olaylar (en yeni önce).</summary>
+    public IReadOnlyList<StampEventDto> Items { get; set; } = [];
 }

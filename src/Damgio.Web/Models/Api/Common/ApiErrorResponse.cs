@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 namespace Damgio.Web.Models.Api.Common;
 
 /// <summary>
@@ -21,5 +23,26 @@ public class ApiErrorResponse
         Code = code;
         Message = message;
         Details = details;
+    }
+
+    /// <summary>
+    /// Builds a <c>VALIDATION</c> error whose <see cref="Details"/> lists every invalid field with its Turkish message.
+    /// Used for all <c>[ApiController]</c> endpoints so the iOS client always gets the same error shape.
+    /// </summary>
+    public static ApiErrorResponse FromModelState(ModelStateDictionary modelState)
+    {
+        ArgumentNullException.ThrowIfNull(modelState);
+
+        var details = modelState
+            .Where(entry => entry.Value is { Errors.Count: > 0 })
+            .ToDictionary(
+                entry => string.IsNullOrEmpty(entry.Key) ? "body" : entry.Key,
+                entry => entry.Value!.Errors
+                    .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
+                        ? "Geçersiz değer."
+                        : error.ErrorMessage)
+                    .ToArray());
+
+        return new ApiErrorResponse("VALIDATION", "İstek verileri doğrulamadan geçemedi.", details);
     }
 }

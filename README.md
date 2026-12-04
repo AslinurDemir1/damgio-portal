@@ -59,6 +59,24 @@ dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Da
 > Şifre `appsettings.json` içine **yazılmaz**. Ortam değişkeni de kullanılabilir:
 > `ConnectionStrings__Default=...`
 
+### 2b. JWT imza anahtarı (Web API / iOS girişi)
+
+`/api/v1` uç noktaları JWT Bearer ile korunur (D05). İmza anahtarı da gizli bilgidir (D10):
+
+```bash
+cd src/Damgio.Web
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)"
+```
+
+> Windows PowerShell: `dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 })))`
+> Ortam değişkeni: `Jwt__SigningKey=...` (en az 32 karakter).
+> Development'ta anahtar yoksa uygulama geçici bir anahtar üretir ve uyarı yazar; yeniden başlatınca eski token'lar geçersiz olur.
+> Production'da anahtar yoksa uygulama başlamaz.
+
+**Token alma:** `POST /api/v1/auth/token` gövdesi `{"email":"admin@damgio.com","password":"Admin123*"}` →
+yanıttaki `accessToken` değerini Swagger'daki **Authorize** düğmesine yapıştırın ya da isteklerde
+`Authorization: Bearer <accessToken>` başlığıyla gönderin.
+
 ### 3. Migration
 
 ```bash

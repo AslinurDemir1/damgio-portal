@@ -1,6 +1,10 @@
 using System.Reflection;
 using Damgio.Infrastructure;
 using Damgio.Infrastructure.Data;
+using Damgio.Web.Auth;
+using Damgio.Web.Models.Api.Common;
+using Damgio.Web.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,9 +16,24 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied";
+    // /api/... answers 401/403 JSON instead of redirecting to the login page.
+    options.UseApiStatusCodesForApiPaths();
 });
 
-builder.Services.AddControllersWithViews();
+// D05: Cookie for MVC, JWT bearer for /api/v1 (signing key from user-secrets / env, D10).
+builder.Services.AddDamgioApiAuthentication(builder.Configuration, builder.Environment, out var usesEphemeralJwtKey);
+
+builder.Services.AddScoped<IDeskService, DeskService>();
+builder.Services.AddScoped<IStampHistoryService, StampHistoryService>();
+
+builder.Services
+    .AddControllersWithViews()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Every [ApiController] validation failure returns the same ApiErrorResponse shape (VALIDATION + field details).
+        options.InvalidModelStateResponseFactory = context =>
+            new BadRequestObjectResult(ApiErrorResponse.FromModelState(context.ModelState));
+    });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -32,9 +51,32 @@ builder.Services.AddSwaggerGen(options =>
     {
         options.IncludeXmlComments(xmlPath);
     }
+
+    // Swagger "Authorize" button: paste the accessToken from POST /api/v1/auth/token.
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Name = "Authorization",
+        Description = "POST /api/v1/auth/token ile alınan accessToken değerini girin (\"Bearer \" yazmadan).",
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+    });
 });
 
 var app = builder.Build();
+
+if (usesEphemeralJwtKey)
+{
+    app.Logger.LogWarning(
+        "Jwt:SigningKey ayarlanmamış; geliştirme için geçici bir anahtar üretildi. " +
+        "Uygulama yeniden başlayınca eski token'lar geçersiz olur. Kalıcı anahtar için README'deki user-secrets adımına bakın.");
+}
 
 try
 {

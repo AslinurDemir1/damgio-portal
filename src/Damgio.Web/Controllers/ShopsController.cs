@@ -43,6 +43,7 @@ public class ShopsController : Controller
         var shop = await _context.Shops
             .Include(s => s.Programs)
             .Include(s => s.Members)
+            .Include(s => s.Devices)
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (shop == null)
@@ -71,11 +72,31 @@ public class ShopsController : Controller
             .ThenBy(m => m.FullName)
             .ToList();
 
+        var programNames = shop.Programs.ToDictionary(p => p.Id, p => p.Name);
+        var deviceViewModels = shop.Devices
+            .OrderByDescending(d => d.CreatedAt)
+            .Select(d => new DeviceListItemViewModel
+            {
+                Id = d.Id,
+                ShopId = d.ShopId,
+                ShopName = shop.Name,
+                ShopSlug = shop.Slug,
+                ProgramId = d.ProgramId,
+                ProgramName = programNames.GetValueOrDefault(d.ProgramId, "-"),
+                Name = d.Name,
+                KeyHashPrefix = d.KeyHash.Length >= 12 ? d.KeyHash[..12] + "…" : d.KeyHash,
+                IsActive = d.IsActive,
+                CreatedAt = d.CreatedAt,
+                RotatedAt = d.RotatedAt
+            })
+            .ToList();
+
         var viewModel = new ShopDetailsViewModel
         {
             Shop = shop,
             Members = memberViewModels,
-            NewMember = new ShopMemberInputModel { ShopId = shop.Id }
+            NewMember = new ShopMemberInputModel { ShopId = shop.Id },
+            Devices = deviceViewModels
         };
 
         return View(viewModel);
@@ -122,8 +143,9 @@ public class ShopsController : Controller
 
         _context.ShopMembers.Add(member);
 
-        // Kasiyer rolü atandıysa ve kullanıcıda Cashier rolü yoksa Identity rolünü de ekle
-        if (model.Role == Core.Enums.ShopRole.Cashier && !await _userManager.IsInRoleAsync(user, Roles.Cashier))
+        // Şube personeli (Cashier veya Owner) /Desk'e erişebilmeli: Identity Cashier rolü yoksa ekle.
+        // Hangi şubede işlem yapabileceği yine ShopMembers ile sınırlıdır (DeskService).
+        if (!await _userManager.IsInRoleAsync(user, Roles.Cashier) && !await _userManager.IsInRoleAsync(user, Roles.Admin))
         {
             await _userManager.AddToRoleAsync(user, Roles.Cashier);
         }

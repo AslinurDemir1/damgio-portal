@@ -36,6 +36,15 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" href="/s/kadikoy-damgio-cafe"><span class="badge bg-success me-1">Hafta 4</span>Müşteri Kartı (/s)</a>
+                        </li>
+                        @if (SignInManager.IsSignedIn(User) && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Cashier)))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-bold" asp-controller="Desk" asp-action="Index"><span class="badge bg-warning text-dark me-1">Kasa</span>Kasa Paneli</a>
+                            </li>
+                        }
                         @if (SignInManager.IsSignedIn(User) && User.IsInRole(Roles.Admin))
                         {
                             <li class="nav-item">
@@ -43,6 +52,12 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Programs" asp-action="Index">Programlar</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Devices" asp-action="Index">NFC Cihazlar</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Admin" asp-action="Reports">Raporlar</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" href="/swagger" target="_blank">Swagger API</a>

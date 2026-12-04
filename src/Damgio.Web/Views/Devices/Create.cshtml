@@ -1,0 +1,112 @@
+@model Damgio.Web.Models.Admin.DeviceCreateInputModel
+@using Damgio.Web.Models.Admin
+
+@{
+    ViewData["Title"] = "Yeni NFC Cihazı Ekle";
+    var programOptions = ViewData["ProgramOptions"] as List<DeviceProgramOption> ?? new List<DeviceProgramOption>();
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">NFC Cihazları</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Yeni Cihaz</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h1 class="h4 mb-0">Yeni NFC Sayaç Cihazı (Tokmak) Oluştur</h1>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="ShopId" class="form-label fw-bold"></label>
+                            <select asp-for="ShopId" asp-items="ViewBag.Shops" class="form-select" id="shopSelect">
+                                <option value="">-- İşletme Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="ShopId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ProgramId" class="form-label fw-bold"></label>
+                            <select asp-for="ProgramId" class="form-select" id="programSelect">
+                                <option value="">-- Program Seçiniz --</option>
+                                @foreach (var prog in programOptions)
+                                {
+                                    <option value="@prog.Id" data-shop-id="@prog.ShopId" selected="@(Model.ProgramId == prog.Id)">
+                                        @prog.Name
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="ProgramId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold"></label>
+                            <input asp-for="Name" class="form-control" placeholder="Örn: Masa 1 NFC veya Kasa 2 Tokmak" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="CustomKey" class="form-label fw-bold"></label>
+                            <input asp-for="CustomKey" class="form-control font-monospace" placeholder="Boş bırakırsanız sistem güvenli rastgele anahtar üretir" />
+                            <span asp-validation-for="CustomKey" class="text-danger small"></span>
+                            <div class="form-text">
+                                Güvenlik için (Karar D09) anahtar veritabanına yalnızca SHA-256 özeti olarak kaydedilir; oluşturma sonrası NTAG URL'si bir kez gösterilir.
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch mb-4">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsActive" class="form-check-label fw-semibold"></label>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-4">Cihazı Oluştur</button>
+                            <a asp-action="Index" asp-route-shopId="@(Model.ShopId > 0 ? Model.ShopId : (int?)null)" class="btn btn-outline-secondary">İptal</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const shopSelect = document.getElementById('shopSelect');
+            const programSelect = document.getElementById('programSelect');
+            if (!shopSelect || !programSelect) return;
+
+            const allOptions = Array.from(programSelect.querySelectorAll('option[data-shop-id]'));
+
+            function filterPrograms() {
+                const selectedShop = shopSelect.value;
+                let firstVisible = null;
+                allOptions.forEach(opt => {
+                    const match = !selectedShop || opt.dataset.shopId === selectedShop;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                    if (match && !firstVisible) firstVisible = opt;
+                });
+
+                const currentOpt = programSelect.selectedOptions[0];
+                if (currentOpt && currentOpt.disabled) {
+                    programSelect.value = firstVisible ? firstVisible.value : '';
+                } else if (!programSelect.value && selectedShop && firstVisible) {
+                    programSelect.value = firstVisible.value;
+                }
+            }
+
+            shopSelect.addEventListener('change', filterPrograms);
+            filterPrograms();
+        })();
+    </script>
+}
