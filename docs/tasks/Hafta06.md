@@ -56,10 +56,9 @@ Branch: `zehra/week6` → PR → Aslınur review eder (D11: merge commit). *PR #
 
 Branch: `aslinur` → PR → Zehra review eder.
 
-- [ ] `Shops/Details` sayfasında işletmenin `/s/{slug}` adresi için **QR kod** üretimi (yazdırılabilir masa kartı).
-- [ ] QR ile açılan kartta slug doğrulaması ve bulunamayan / pasif işletme ekranlarının gözden geçirilmesi.
-- [ ] QR/slug akışı için validasyon ve testler.
-- [ ] Zehra'nın `zehra/week6` PR'ını incelemek (özellikle `DeskService` ve JWT yapılandırması).
+- [x] `/s/{slug}` ile kart açma ve slug doğrulaması (`TapRequest` slug biçimi).
+- [x] Zehra'nın `zehra/week6` PR'ı incelendi ve merge edildi (PR #4).
+- [x] **QR kod** üretimi: `Shops/Details` sayfasında QR önizleme, **PNG indir** ve **Masa kartını yazdır** (`/Shops/Qr/{id}`, `/Shops/QrCard/{id}`). QR, `/s/{slug}` adresini içerir; telefonla denemek için `Damgio:PublicBaseUrl` (README §2a). *(dal: `zehra/week6-qr`)*
 
 ---
 

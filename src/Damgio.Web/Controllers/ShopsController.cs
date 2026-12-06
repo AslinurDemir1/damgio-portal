@@ -4,10 +4,12 @@ using Damgio.Core.Entities;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
 using Damgio.Web.Models.Admin;
+using Damgio.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Damgio.Web.Controllers;
 
@@ -16,12 +18,68 @@ public class ShopsController : Controller
 {
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
+    private readonly IQrCodeService _qrCodes;
+    private readonly PublicUrlOptions _publicUrl;
 
-    public ShopsController(AppDbContext context, UserManager<AppUser> userManager)
+    public ShopsController(
+        AppDbContext context,
+        UserManager<AppUser> userManager,
+        IQrCodeService qrCodes,
+        IOptions<PublicUrlOptions> publicUrl)
     {
         _context = context;
         _userManager = userManager;
+        _qrCodes = qrCodes;
+        _publicUrl = publicUrl.Value;
     }
+
+    // GET: /Shops/Qr/5
+    /// <summary>İşletmenin müşteri kartı adresini (/s/{slug}) içeren QR kod görseli (PNG).</summary>
+    [HttpGet]
+    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Client)]
+    public async Task<IActionResult> Qr(int id, int size = 10)
+    {
+        var shop = await _context.Shops.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (shop == null)
+            return NotFound();
+
+        var png = _qrCodes.CreatePng(CardUrlFor(shop.Slug), size);
+        return File(png, "image/png");
+    }
+
+    // GET: /Shops/QrCard/5
+    /// <summary>Masaya konacak yazdırılabilir QR kartı.</summary>
+    [HttpGet]
+    public async Task<IActionResult> QrCard(int id)
+    {
+        var shop = await _context.Shops
+            .AsNoTracking()
+            .Include(s => s.Programs)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (shop == null)
+            return NotFound();
+
+        var program = shop.Programs
+            .Where(p => p.IsActive)
+            .OrderBy(p => p.Id)
+            .FirstOrDefault();
+
+        return View(new ShopQrViewModel
+        {
+            ShopId = shop.Id,
+            ShopName = shop.Name,
+            Address = shop.Address,
+            CardUrl = CardUrlFor(shop.Slug),
+            IsActive = shop.IsActive,
+            ProgramName = program?.Name,
+            RewardName = program?.RewardName,
+            RequiredStamps = program?.RequiredStamps
+        });
+    }
+
+    private string CardUrlFor(string slug) =>
+        QrCodeService.BuildCardUrl(_publicUrl.PublicBaseUrl, $"{Request.Scheme}://{Request.Host}", slug);
 
     // GET: /Shops
     public async Task<IActionResult> Index()

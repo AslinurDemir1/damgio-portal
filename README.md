@@ -59,6 +59,18 @@ dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Da
 > Şifre `appsettings.json` içine **yazılmaz**. Ortam değişkeni de kullanılabilir:
 > `ConnectionStrings__Default=...`
 
+### 2a. Masa QR kodları için ağ adresi (opsiyonel)
+
+`Shops/Details` → **Masa kartını yazdır** ile üretilen QR kod `/s/{slug}` adresini içerir. Varsayılan olarak
+tarayıcıdaki adres (`localhost`) kullanılır; telefonla denemek için bilgisayarın ağ adresini verin:
+
+```bash
+dotnet user-secrets set "Damgio:PublicBaseUrl" "http://192.168.1.20:5282" --project src/Damgio.Web
+```
+
+> Not: `dotnet ef database update` komutu user-secrets'ı okumaz; `AppDbContextFactory` içindeki
+> varsayılan bağlantıyı (`damgio` / `local-dev-only`) ya da `ConnectionStrings__Default` ortam değişkenini kullanır.
+
 ### 2b. JWT imza anahtarı (Web API / iOS girişi)
 
 `/api/v1` uç noktaları JWT Bearer ile korunur (D05). İmza anahtarı da gizli bilgidir (D10):
