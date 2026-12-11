@@ -1,0 +1,72 @@
+@model Damgio.Web.Models.Admin.ShopQrViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.ShopName — QR Masa Kartı</title>
+    <style>
+        :root { --green: #174d3c; --ink: #20342d; --muted: #6b7a72; --gold: #c49b42; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #eef1ec; color: var(--ink); font: 16px/1.5 "Segoe UI", Arial, sans-serif; }
+        .toolbar { display: flex; gap: 10px; justify-content: center; padding: 16px; }
+        .toolbar button, .toolbar a { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .toolbar button { background: var(--green); color: #fff; }
+        .toolbar a { background: #fff; color: var(--green); border: 1px solid #d6ddd8; }
+        .card { width: 100mm; margin: 0 auto 24px; background: #fff; border-radius: 6mm; padding: 9mm 8mm; text-align: center; box-shadow: 0 6px 24px #173e2b1a; }
+        .brand { font-size: 26px; font-weight: 800; letter-spacing: -1px; color: var(--green); }
+        .brand span { color: var(--gold); }
+        h1 { font-size: 20px; margin: 6px 0 2px; }
+        .address { color: var(--muted); font-size: 13px; margin: 0; }
+        .qr { width: 62mm; height: 62mm; margin: 6mm auto 4mm; display: block; image-rendering: pixelated; }
+        .cta { font-size: 17px; font-weight: 700; margin: 0; }
+        .program { margin: 3mm 0 0; color: var(--muted); font-size: 13px; }
+        .url { margin-top: 4mm; font-size: 10px; color: var(--muted); word-break: break-all; }
+        .warn { width: 100mm; margin: 0 auto 12px; background: #fff3cd; color: #6b5313; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+        @@media print {
+            body { background: #fff; }
+            .toolbar, .warn { display: none; }
+            .card { box-shadow: none; border: 0.3mm solid #cfd8d2; margin-top: 10mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" onclick="window.print()">🖨️ Yazdır</button>
+        <a href="@Url.Action("Details", "Shops", new { id = Model.ShopId })">← İşletmeye dön</a>
+    </div>
+
+    @if (!Model.IsActive)
+    {
+        <div class="warn">Bu işletme şu anda <strong>pasif</strong>. QR okutulunca müşteri “işletme aktif değil” uyarısı görür.</div>
+    }
+
+    @if (Model.CardUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="warn">QR kod <strong>localhost</strong> adresini içeriyor; telefonlar bu adrese ulaşamaz. Gerçek kullanım için <code>Damgio:PublicBaseUrl</code> ayarına bilgisayarın ağ adresini yazın (README).</div>
+    }
+
+    <main class="card">
+        <div class="brand">damgio<span>.</span></div>
+        <h1>@Model.ShopName</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Address))
+        {
+            <p class="address">@Model.Address</p>
+        }
+
+        <img class="qr" src="@Url.Action("Qr", "Shops", new { id = Model.ShopId, size = 20 })" alt="Damga kartı QR kodu" />
+
+        <p class="cta">Kameranla okut, damga kartını aç</p>
+        @if (Model.RequiredStamps.HasValue)
+        {
+            <p class="program">@Model.ProgramName · @Model.RequiredStamps damgada 🎁 @Model.RewardName</p>
+        }
+        <div class="url">@Model.CardUrl</div>
+    </main>
+</body>
+</html>

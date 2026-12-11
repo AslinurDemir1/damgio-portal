@@ -53,6 +53,18 @@
                             <code>/s/@Model.Shop.Slug</code>
                         </dd>
 
+                        <dt class="col-sm-4 text-muted">QR Kod:</dt>
+                        <dd class="col-sm-8">
+                            <img src="@Url.Action("Qr", "Shops", new { id = Model.Shop.Id, size = 6 })"
+                                 alt="@Model.Shop.Name müşteri kartı QR kodu"
+                                 width="150" height="150" class="border rounded-3 p-1 bg-white d-block mb-2" />
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-action="QrCard" asp-route-id="@Model.Shop.Id" target="_blank" class="btn btn-sm btn-outline-dark">🖨️ Masa kartını yazdır</a>
+                                <a asp-action="Qr" asp-route-id="@Model.Shop.Id" asp-route-size="20" download="@(Model.Shop.Slug)-qr.png" class="btn btn-sm btn-outline-secondary">PNG indir</a>
+                            </div>
+                            <div class="form-text">Müşteri okutunca <code>/s/@Model.Shop.Slug</code> sayfası açılır.</div>
+                        </dd>
+
                         <dt class="col-sm-4 text-muted">Adres:</dt>
                         <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Shop.Address) ? "Belirtilmemiş" : Model.Shop.Address)</dd>
 

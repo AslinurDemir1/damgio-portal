@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Damgio.Core.Common;
 using Damgio.Core.Entities;
 using Damgio.Core.Enums;
@@ -36,12 +37,10 @@ public class CustomerCardController : Controller
     [HttpGet("history")]
     public async Task<IActionResult> History(string slug, int page = 1, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(slug))
+        if (!SlugHelper.TryNormalizeRouteSlug(slug, out var normalizedSlug))
         {
             return NotFound();
         }
-
-        var normalizedSlug = slug.Trim().ToLowerInvariant();
 
         if (User.Identity?.IsAuthenticated != true)
         {
@@ -98,12 +97,19 @@ public class CustomerCardController : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index(string slug)
     {
-        if (string.IsNullOrWhiteSpace(slug))
+        // QR / NFC / elle yazılan adres: biçimi bozuk slug için veritabanına gitmeden 404.
+        if (!SlugHelper.TryNormalizeRouteSlug(slug, out var normalizedSlug))
         {
-            return NotFound();
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            ViewBag.Slug = TruncateForDisplay(slug);
+            return View("ShopNotFound");
         }
 
-        var normalizedSlug = slug.Trim().ToLowerInvariant();
+        // Büyük harf / boşluk içeren adresleri tek bir kanonik adrese yönlendir (/s/Kadikoy-Cafe → /s/kadikoy-cafe).
+        if (!string.Equals(slug, normalizedSlug, StringComparison.Ordinal))
+        {
+            return RedirectToActionPermanent(nameof(Index), new { slug = normalizedSlug });
+        }
         var shop = await _context.Shops
             .Include(s => s.Programs)
             .FirstOrDefaultAsync(s => s.Slug == normalizedSlug);
@@ -245,14 +251,13 @@ public class CustomerCardController : Controller
     [HttpPost("tap")]
     public async Task<IActionResult> Tap(string slug, [FromQuery] string? k)
     {
-        if (string.IsNullOrWhiteSpace(slug))
+        if (!SlugHelper.TryNormalizeRouteSlug(slug, out var normalizedSlug))
         {
             return NotFound();
         }
 
-        var normalizedSlug = slug.Trim().ToLowerInvariant();
-
-        if (string.IsNullOrWhiteSpace(k))
+        // API'deki TapRequest ile aynı kural: anahtar 8–200 karakter.
+        if (!IsValidTapKey(k))
         {
             TempData["ErrorMessage"] = "NFC sayaç tokmak anahtarı (k parametresi) eksik veya geçersiz.";
             return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
@@ -386,5 +391,15 @@ public class CustomerCardController : Controller
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
+    }
+
+    /// <summary>NFC tokmak anahtarı biçim kontrolü (API <c>TapRequest.Key</c> ile aynı: 8–200 karakter).</summary>
+    public static bool IsValidTapKey([NotNullWhen(true)] string? key) =>
+        !string.IsNullOrWhiteSpace(key) && key.Length is >= 8 and <= 200;
+
+    private static string TruncateForDisplay(string? value)
+    {
+        var text = value?.Trim() ?? string.Empty;
+        return text.Length <= 60 ? text : text[..60] + "…";
     }
 }

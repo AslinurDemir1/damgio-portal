@@ -24,6 +24,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddDamgioApiAuthentication(builder.Configuration, builder.Environment, out var usesEphemeralJwtKey);
 
 builder.Services.AddScoped<IDeskService, DeskService>();
+builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
+builder.Services.Configure<PublicUrlOptions>(builder.Configuration.GetSection(PublicUrlOptions.SectionName));
 builder.Services.AddScoped<IStampHistoryService, StampHistoryService>();
 
 builder.Services

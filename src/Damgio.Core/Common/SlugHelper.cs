@@ -94,6 +94,31 @@ public static partial class SlugHelper
         return ReservedSet.Contains(slug.Trim());
     }
 
+    /// <summary>Maximum slug length accepted from a URL (/s/{slug}); same limit as the tap API.</summary>
+    public const int MaxRouteSlugLength = 100;
+
+    /// <summary>
+    /// Normalizes a slug coming from a URL, QR code or NFC tag (/s/{slug}): trims it and lowercases it.
+    /// Returns false when the result is not a well-formed slug (only a-z, 0-9 and single hyphens, 2–100 chars),
+    /// so the caller can reject it without querying the database (W6 — validasyon sertleştirme).
+    /// </summary>
+    public static bool TryNormalizeRouteSlug(string? raw, out string slug)
+    {
+        slug = string.Empty;
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        var candidate = raw.Trim().ToLowerInvariant();
+        if (candidate.Length is < 2 or > MaxRouteSlugLength)
+            return false;
+
+        if (!Regex.IsMatch(candidate, @"^[a-z0-9]+(?:-[a-z0-9]+)*$"))
+            return false;
+
+        slug = candidate;
+        return true;
+    }
+
     /// <summary>
     /// Validates whether a slug conforms to URL format rules (lowercase alphanumeric with hyphens, not reserved, max length 50).
     /// </summary>
