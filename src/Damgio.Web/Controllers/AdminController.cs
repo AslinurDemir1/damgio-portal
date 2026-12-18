@@ -94,6 +94,188 @@ public class AdminController : Controller
         return File(csvBytes, "text/csv; charset=utf-8", fileName);
     }
 
+    // GET: /Admin/Summary — Hafta 7: dönem karşılaştırmalı özet rapor
+    public async Task<IActionResult> Summary(int? shopId, int days = 30)
+    {
+        var vm = await BuildSummaryViewModelAsync(shopId, days);
+        return View(vm);
+    }
+
+    // GET: /Admin/ExportSummaryCsv
+    public async Task<IActionResult> ExportSummaryCsv(int? shopId, int days = 30)
+    {
+        var vm = await BuildSummaryViewModelAsync(shopId, days);
+        var csvBytes = AdminSummaryCalculator.BuildProgramSummaryCsv(vm.Programs);
+        var fileName = $"damgio-program-ozet-{DateTime.UtcNow:yyyyMMdd-HHmm}.csv";
+        return File(csvBytes, "text/csv; charset=utf-8", fileName);
+    }
+
+    private async Task<AdminSummaryViewModel> BuildSummaryViewModelAsync(int? shopId, int days)
+    {
+        var normalizedDays = AdminSummaryCalculator.NormalizeDays(days);
+        var (currentStart, previousStart) = AdminSummaryCalculator.GetPeriodWindows(DateTime.UtcNow, normalizedDays);
+
+        var shopOptions = await _context.Shops
+            .AsNoTracking()
+            .OrderBy(s => s.Name)
+            .Select(s => new AdminShopOptionViewModel { Id = s.Id, Name = s.Name })
+            .ToListAsync();
+
+        if (shopId.HasValue && shopOptions.All(s => s.Id != shopId.Value))
+        {
+            shopId = null;
+        }
+
+        var programs = await _context.Programs
+            .AsNoTracking()
+            .Where(p => !shopId.HasValue || p.ShopId == shopId.Value)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.IsActive,
+                p.RequiredStamps,
+                p.RewardName,
+                ShopName = p.Shop != null ? p.Shop.Name : "-"
+            })
+            .ToListAsync();
+
+        var programIds = programs.Select(p => p.Id).ToList();
+
+        var cards = await _context.StampCards
+            .AsNoTracking()
+            .Where(c => programIds.Contains(c.ProgramId))
+            .Select(c => new { c.Id, c.UserId, c.ProgramId, c.CurrentStamps, c.LifetimeStamps, c.CreatedAt })
+            .ToListAsync();
+
+        var events = await _context.StampEvents
+            .AsNoTracking()
+            .Where(e => e.CreatedAt >= previousStart
+                        && e.StampCard != null
+                        && programIds.Contains(e.StampCard.ProgramId))
+            .Select(e => new
+            {
+                e.StampCardId,
+                UserId = e.StampCard!.UserId,
+                ProgramId = e.StampCard.ProgramId,
+                e.Type,
+                e.CreatedAt
+            })
+            .ToListAsync();
+
+        static bool IsStamp(StampEventType t) => t is StampEventType.Stamp or StampEventType.RewardEarned;
+
+        var current = events.Where(e => e.CreatedAt >= currentStart).ToList();
+        var previous = events.Where(e => e.CreatedAt < currentStart).ToList();
+
+        SummaryKpiViewModel Kpi(string label, int cur, int prev) => new()
+        {
+            Label = label,
+            Current = cur,
+            Previous = prev,
+            ChangePercent = AdminSummaryCalculator.ChangePercent(cur, prev)
+        };
+
+        var requiredByProgram = programs.ToDictionary(p => p.Id, p => p.RequiredStamps);
+
+        var programRows = programs.Select(p =>
+        {
+            var programCards = cards.Where(c => c.ProgramId == p.Id).ToList();
+            var programEvents = current.Where(e => e.ProgramId == p.Id).ToList();
+
+            return new ProgramSummaryRowViewModel
+            {
+                ProgramId = p.Id,
+                ProgramName = p.Name,
+                ShopName = p.ShopName,
+                IsActive = p.IsActive,
+                RequiredStamps = p.RequiredStamps,
+                RewardName = p.RewardName,
+                CardCount = programCards.Count,
+                ActiveCardsInPeriod = programEvents.Select(e => e.StampCardId).Distinct().Count(),
+                StampsInPeriod = programEvents.Count(e => IsStamp(e.Type)),
+                RewardsEarnedInPeriod = programEvents.Count(e => e.Type == StampEventType.RewardEarned),
+                RewardsUsedInPeriod = programEvents.Count(e => e.Type == StampEventType.RewardUsed),
+                AverageLifetimeStamps = AdminSummaryCalculator.Average(programCards.Sum(c => c.LifetimeStamps), programCards.Count),
+                NearRewardCards = programCards.Count(c => AdminSummaryCalculator.IsNearReward(c.CurrentStamps, p.RequiredStamps))
+            };
+        })
+        .OrderByDescending(r => r.StampsInPeriod)
+        .ThenBy(r => r.ShopName)
+        .ThenBy(r => r.ProgramName)
+        .ToList();
+
+        var topRaw = current
+            .GroupBy(e => e.UserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                Stamps = g.Count(e => IsStamp(e.Type)),
+                Rewards = g.Count(e => e.Type == StampEventType.RewardEarned)
+            })
+            .Where(x => x.Stamps > 0)
+            .OrderByDescending(x => x.Stamps)
+            .ThenByDescending(x => x.Rewards)
+            .Take(10)
+            .ToList();
+
+        var topIds = topRaw.Select(x => x.UserId).ToList();
+        var topUsers = await _userManager.Users
+            .AsNoTracking()
+            .Where(u => topIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => new { u.FullName, u.Email });
+
+        var weekday = new int[7];
+        foreach (var e in current.Where(e => IsStamp(e.Type)))
+        {
+            weekday[AdminSummaryCalculator.WeekdayIndex(e.CreatedAt.ToLocalTime())]++;
+        }
+
+        var buckets = new int[4];
+        foreach (var c in cards)
+        {
+            buckets[AdminSummaryCalculator.ProgressBucketIndex(c.CurrentStamps, requiredByProgram.GetValueOrDefault(c.ProgramId))]++;
+        }
+
+        return new AdminSummaryViewModel
+        {
+            SelectedShopId = shopId,
+            Days = normalizedDays,
+            CurrentStart = currentStart,
+            PreviousStart = previousStart,
+            Shops = shopOptions,
+            Stamps = Kpi("Basılan Damga", current.Count(e => IsStamp(e.Type)), previous.Count(e => IsStamp(e.Type))),
+            RewardsEarned = Kpi("Kazanılan Ödül",
+                current.Count(e => e.Type == StampEventType.RewardEarned),
+                previous.Count(e => e.Type == StampEventType.RewardEarned)),
+            RewardsUsed = Kpi("Kullanılan Ödül",
+                current.Count(e => e.Type == StampEventType.RewardUsed),
+                previous.Count(e => e.Type == StampEventType.RewardUsed)),
+            ActiveCustomers = Kpi("Aktif Müşteri",
+                current.Select(e => e.UserId).Distinct().Count(),
+                previous.Select(e => e.UserId).Distinct().Count()),
+            NewCards = Kpi("Yeni Kart",
+                cards.Count(c => c.CreatedAt >= currentStart),
+                cards.Count(c => c.CreatedAt >= previousStart && c.CreatedAt < currentStart)),
+            Programs = programRows,
+            TopCustomers = topRaw.Select(x =>
+            {
+                topUsers.TryGetValue(x.UserId, out var u);
+                return new TopCustomerViewModel
+                {
+                    UserId = x.UserId,
+                    FullName = u?.FullName ?? "Müşteri",
+                    Email = u?.Email,
+                    Stamps = x.Stamps,
+                    RewardsEarned = x.Rewards,
+                    CardCount = cards.Count(c => c.UserId == x.UserId)
+                };
+            }).ToList(),
+            WeekdayStamps = weekday,
+            ProgressBuckets = buckets
+        };
+    }
+
     private async Task<AdminReportsViewModel> BuildReportsViewModelAsync(int? shopId, int days)
     {
         var normalizedDays = days is 7 or 30 or 90 or 0 ? days : 30;

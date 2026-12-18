@@ -11,6 +11,8 @@
             <p class="text-muted mb-0">Hoş geldiniz, <strong>@User.Identity?.Name</strong> (Yönetici)</p>
         </div>
         <div class="d-flex align-items-center gap-2">
+            <a asp-action="Summary" class="btn btn-outline-dark btn-sm px-3">📈 Dönem Özeti</a>
+            <a asp-controller="Users" asp-action="Index" class="btn btn-outline-dark btn-sm px-3">👥 Kullanıcılar</a>
             <a asp-action="Reports" class="btn btn-dark btn-sm px-3">📊 Detaylı Raporlar & CSV</a>
             <span class="badge bg-success px-3 py-2 fs-6">Admin Yetkisi Aktif</span>
         </div>
@@ -128,6 +130,39 @@
                     <div class="d-flex gap-2">
                         <a asp-action="Reports" class="btn btn-dark">Raporları Aç</a>
                         <a asp-action="ExportReportsCsv" class="btn btn-outline-dark">CSV İndir</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0 border-start border-danger border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h3 class="h5 mb-0 fw-bold">Kullanıcı Yönetimi <span class="badge bg-success align-middle">Hafta 7</span></h3>
+                        <span class="fs-3">👥</span>
+                    </div>
+                    <p class="text-muted mb-4">
+                        Kullanıcıları arayın, rollerini (Admin / Kasiyer / Müşteri) düzenleyin, hesapları kilitleyin veya açın; kart ve personel bilgilerini görün.
+                    </p>
+                    <a asp-controller="Users" asp-action="Index" class="btn btn-danger">Kullanıcıları Yönet</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h3 class="h5 mb-0 fw-bold">Dönem Özeti <span class="badge bg-success align-middle">Hafta 7</span></h3>
+                        <span class="fs-3">📈</span>
+                    </div>
+                    <p class="text-muted mb-4">
+                        Son 7/30/90 günü bir önceki dönemle karşılaştırın: program performansı, ödüle yakın kartlar, en sadık müşteriler ve gün dağılımı.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Summary" class="btn btn-primary">Özeti Aç</a>
+                        <a asp-action="ExportSummaryCsv" class="btn btn-outline-primary">Program CSV</a>
                     </div>
                 </div>
             </div>

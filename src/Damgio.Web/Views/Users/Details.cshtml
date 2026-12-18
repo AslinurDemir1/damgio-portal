@@ -1,0 +1,194 @@
+@model Damgio.Web.Models.Admin.UserDetailsViewModel
+@using Damgio.Core.Constants
+@using Damgio.Web.Services
+
+@{
+    ViewData["Title"] = "Kullanıcı: " + Model.FullName;
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-1">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a asp-controller="Admin" asp-action="Index">Yönetim Paneli</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">Kullanıcılar</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.FullName</li>
+        </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h1 class="h2 mb-0">
+            @Model.FullName
+            @if (Model.IsSelf)
+            {
+                <span class="badge bg-info text-dark fs-6 align-middle">Siz</span>
+            }
+        </h1>
+        @if (Model.IsLocked)
+        {
+            <span class="badge bg-secondary fs-6">Hesap kilitli</span>
+        }
+        else
+        {
+            <span class="badge bg-success fs-6">Aktif</span>
+        }
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Hesap Bilgileri</div>
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <dt class="col-5">E-posta</dt><dd class="col-7">@Model.Email</dd>
+                        <dt class="col-5">Telefon</dt><dd class="col-7">@(Model.PhoneNumber ?? "-")</dd>
+                        <dt class="col-5">Kayıt</dt><dd class="col-7">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+                        <dt class="col-5">Hatalı giriş</dt><dd class="col-7">@Model.AccessFailedCount</dd>
+                        @if (Model.IsLocked && Model.LockoutEnd.HasValue)
+                        {
+                            <dt class="col-5">Kilit bitişi</dt>
+                            <dd class="col-7">@(Model.LockoutEnd.Value.Year > 2100 ? "Süresiz" : Model.LockoutEnd.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Roller</div>
+                <div class="card-body">
+                    <form asp-action="UpdateRoles" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        @foreach (var r in Roles.All)
+                        {
+                            var inputId = "role-" + r;
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="roles" value="@r" id="@inputId" checked="@Model.Roles.Contains(r)" />
+                                <label class="form-check-label" for="@inputId">@UserAdminRules.RoleLabel(r)</label>
+                            </div>
+                        }
+                        <div class="form-text mb-2">Kasiyer rolü Kasa Paneline erişim verir; hangi şubede çalışabileceği işletme personel listesiyle belirlenir.</div>
+                        <button type="submit" class="btn btn-primary btn-sm">Rolleri Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Hesap Erişimi</div>
+                <div class="card-body">
+                    @if (Model.IsLocked)
+                    {
+                        <p class="small text-muted">Kilitli hesap web'e ve <code>/api/v1/auth/token</code> ile iOS uygulamasına giriş yapamaz.</p>
+                        <form asp-action="Unlock" method="post">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="btn btn-success btn-sm">Kilidi Aç</button>
+                        </form>
+                    }
+                    else if (Model.IsSelf)
+                    {
+                        <p class="small text-muted mb-0">Kendi hesabınızı kilitleyemezsiniz.</p>
+                    }
+                    else
+                    {
+                        <p class="small text-muted">Hesabı kilitlemek mevcut oturumu sonlandırır ve yeni girişleri engeller. Veriler silinmez.</p>
+                        <form asp-action="Lock" method="post" onsubmit="return confirm('Bu hesap kilitlensin mi?');">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Hesabı Kilitle</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Memberships.Count > 0)
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold">Personel Olduğu İşletmeler</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var m in Model.Memberships)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <a asp-controller="Shops" asp-action="Details" asp-route-id="@m.ShopId">@m.ShopName</a>
+                        <span><span class="badge bg-light text-dark">@m.RoleLabel</span> <span class="small text-muted">@m.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</span></span>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Damga Kartları (@Model.Cards.Count)</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>İşletme / Program</th>
+                        <th>İlerleme</th>
+                        <th class="text-center">Toplam Damga</th>
+                        <th class="text-center">Bekleyen Ödül</th>
+                        <th>Son Damga</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Cards.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">Kart yok.</td></tr>
+                    }
+                    @foreach (var c in Model.Cards)
+                    {
+                        var pct = c.RequiredStamps > 0 ? (int)(c.CurrentStamps * 100.0 / c.RequiredStamps) : 0;
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@c.ShopName</div>
+                                <div class="small text-muted">@c.ProgramName</div>
+                            </td>
+                            <td style="min-width:140px">
+                                <div class="progress" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100" style="height:8px">
+                                    <div class="progress-bar" style="width:@pct%"></div>
+                                </div>
+                                <div class="small text-muted">@c.CurrentStamps / @c.RequiredStamps</div>
+                            </td>
+                            <td class="text-center">@c.LifetimeStamps</td>
+                            <td class="text-center">@c.PendingRewards</td>
+                            <td class="small">@(c.LastStampAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                            <td class="text-end">
+                                <a asp-controller="Desk" asp-action="History" asp-route-id="@c.CardId" asp-route-shopId="@c.ShopId" class="btn btn-sm btn-outline-secondary">Geçmiş</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.StaffActions.Count > 0)
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold">Personel Olarak Son İşlemleri</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var e in Model.StaffActions)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            <span class="badge @e.EventBadgeClass me-1">@e.EventTypeLabel</span>
+                            @e.ShopName · <span class="text-muted">@e.ProgramName</span>
+                        </span>
+                        <span class="small text-muted">@e.SourceLabel · @e.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

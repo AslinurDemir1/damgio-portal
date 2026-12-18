@@ -113,7 +113,7 @@ Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE
 - [x] Web API full CRUD + Swagger (W3)
 - [x] Form validation (W2)
 - [x] Login + ≥ 2 roles (W1–W2, Zehra)
-- [x] Admin panel (W2–W5: Shops, Programs, ShopMembers, Devices, Metrics & Reports)
+- [x] Admin panel (W2–W7: Shops, Programs, ShopMembers, Devices, Metrics & Reports, Users & Roles, Period Summary)
 - [x] Mobile-friendly UI (W4, W8)
 - [x] README with setup + migration steps
 - [x] No secrets in repo
@@ -121,6 +121,16 @@ Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE
 ## 7. Work log
 
 Newest first.
+
+### 2026-12-06 — Week 7: Admin user & role management, period summary report (Zehra)
+
+- User management: `UsersController` (`/Users`, Admin only) — search by name/e-mail/phone (LIKE-escaped, 2–100 chars), role filter, paging (20), role counters and locked-account count; `/Users/Details/{id}` with cards, shop memberships and the user's last staff actions.
+- Roles: checkbox editor (`UpdateRoles`) with rules in `Services/UserAdminRules.cs` — at least one role, an admin cannot drop their own Admin role, the last Admin keeps the role. Security stamp is refreshed on role change and lock; `SecurityStampValidatorOptions.ValidationInterval` lowered to 1 min so open cookie sessions pick it up.
+- Lock / unlock: lockout end set 100 years ahead; blocks web login and `POST /api/v1/auth/token`. Self-lock and locking the last active Admin are refused.
+- Period summary: `/Admin/Summary` compares the last 7/30/90 days with the previous equal period (stamps, rewards earned/used, active customers, new cards), program performance table (active cards, average stamps per card, cards one stamp from reward), weekday distribution, card progress buckets, top 10 customers; `/Admin/ExportSummaryCsv`. Calculations in `Services/AdminSummaryCalculator.cs`.
+- Navigation: "Özet" and "Kullanıcılar" in the navbar, two new cards on `/Admin`.
+- Tests: `Week7Tests.cs`.
+- **Next:** Aslınur's security review (authorization sweep incl. `/Users`, effect of lockout on already-issued JWTs); W8 mobile UI polish and iOS cashier screen on `/api/v1/desk`.
 
 ### 2026-12-04 — Week 6: JWT API auth, cashier constraints, StampEvents history, validation hardening (Zehra)
 
