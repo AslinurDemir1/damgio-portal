@@ -1,0 +1,231 @@
+@model Damgio.Web.Models.Admin.AdminSummaryViewModel
+@using Damgio.Web.Models.Admin
+@using Damgio.Web.Services
+
+@{
+    ViewData["Title"] = "Özet Rapor";
+    var kpis = new[] { Model.Stamps, Model.RewardsEarned, Model.RewardsUsed, Model.ActiveCustomers, Model.NewCards };
+    var weekdayMax = Math.Max(1, Model.WeekdayStamps.Max());
+    var bucketTotal = Math.Max(1, Model.ProgressBuckets.Sum());
+    var periodText = $"{Model.CurrentStart.ToLocalTime():dd.MM.yyyy} – bugün";
+    var previousText = $"{Model.PreviousStart.ToLocalTime():dd.MM} – {Model.CurrentStart.AddDays(-1).ToLocalTime():dd.MM.yyyy}";
+}
+
+@functions {
+    private static (string Text, string Css) ChangeBadge(SummaryKpiViewModel k)
+    {
+        if (k.ChangePercent is null) return ("yeni", "bg-info text-dark");
+        var v = k.ChangePercent.Value;
+        if (v > 0) return ($"▲ %{v:0.#}", "bg-success");
+        if (v < 0) return ($"▼ %{Math.Abs(v):0.#}", "bg-danger");
+        return ("= %0", "bg-secondary");
+    }
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <nav aria-label="breadcrumb" class="mb-1">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a asp-action="Index">Yönetim Paneli</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Özet Rapor</li>
+                </ol>
+            </nav>
+            <h1 class="h2 mb-0">Dönem Özeti <span class="badge bg-success fs-6 align-middle">Hafta 7</span></h1>
+            <div class="small text-muted">Seçili dönem: @periodText · Karşılaştırma: @previousText</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Reports" asp-route-shopId="@Model.SelectedShopId" asp-route-days="@Model.Days" class="btn btn-outline-secondary">Detaylı Raporlar</a>
+            <a asp-action="ExportSummaryCsv" asp-route-shopId="@Model.SelectedShopId" asp-route-days="@Model.Days" class="btn btn-success">⬇ Program Özeti CSV</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form asp-action="Summary" method="get" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label for="shopId" class="form-label small fw-bold">İşletme</label>
+                    <select id="shopId" name="shopId" class="form-select">
+                        <option value="">Tüm İşletmeler</option>
+                        @foreach (var shop in Model.Shops)
+                        {
+                            <option value="@shop.Id" selected="@(Model.SelectedShopId == shop.Id)">@shop.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="days" class="form-label small fw-bold">Dönem</label>
+                    <select id="days" name="days" class="form-select">
+                        <option value="7" selected="@(Model.Days == 7)">Son 7 gün (önceki 7 günle)</option>
+                        <option value="30" selected="@(Model.Days == 30)">Son 30 gün (önceki 30 günle)</option>
+                        <option value="90" selected="@(Model.Days == 90)">Son 90 gün (önceki 90 günle)</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Göster</button>
+                    <a asp-action="Summary" class="btn btn-outline-secondary">Sıfırla</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* Dönem karşılaştırmalı KPI'lar *@
+    <div class="row g-3 mb-4">
+        @foreach (var k in kpis)
+        {
+            var (text, css) = ChangeBadge(k);
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">@k.Label</div>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <div class="h3 fw-bold mb-0">@k.Current</div>
+                            <span class="badge @css">@text</span>
+                        </div>
+                        <div class="small text-muted mt-1">Önceki dönem: @k.Previous</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Günlere Göre Damga</div>
+                <div class="card-body">
+                    @for (var i = 0; i < 7; i++)
+                    {
+                        var count = Model.WeekdayStamps[i];
+                        var width = (int)(count * 100.0 / weekdayMax);
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div class="small fw-semibold" style="width:2.5rem">@AdminSummaryCalculator.WeekdayLabels[i]</div>
+                            <div class="progress flex-grow-1" style="height:14px">
+                                <div class="progress-bar bg-primary" style="width:@width%"></div>
+                            </div>
+                            <div class="small text-muted text-end" style="width:2.5rem">@count</div>
+                        </div>
+                    }
+                    <div class="small text-muted">En yoğun günü kasa personeli planlamasında kullanın.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Kartların Ödüle Yakınlığı</div>
+                <div class="card-body">
+                    @for (var i = 0; i < 4; i++)
+                    {
+                        var count = Model.ProgressBuckets[i];
+                        var pct = (int)Math.Round(count * 100.0 / bucketTotal);
+                        var color = i == 3 ? "bg-success" : i == 2 ? "bg-info" : i == 1 ? "bg-warning" : "bg-secondary";
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div class="small fw-semibold" style="width:4.5rem">@AdminSummaryCalculator.ProgressBucketLabels[i]</div>
+                            <div class="progress flex-grow-1" style="height:14px">
+                                <div class="progress-bar @color" style="width:@pct%"></div>
+                            </div>
+                            <div class="small text-muted text-end" style="width:4.5rem">@count kart</div>
+                        </div>
+                    }
+                    <div class="small text-muted">Döngüdeki mevcut damga / gereken damga. %75–99 dilimi yakında ödül kazanacak kartlar.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Program Performansı</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Program</th>
+                        <th class="text-center">Kart</th>
+                        <th class="text-center">Dönemde Aktif</th>
+                        <th class="text-center">Damga</th>
+                        <th class="text-center">Kazanılan</th>
+                        <th class="text-center">Kullanılan</th>
+                        <th class="text-center">Ort. Damga / Kart</th>
+                        <th class="text-center" title="Ödüle tek damga kalan kartlar">1 Damga Kalan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Programs.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Program bulunamadı.</td></tr>
+                    }
+                    @foreach (var p in Model.Programs)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Programs" asp-action="Details" asp-route-id="@p.ProgramId" class="fw-semibold">@p.ProgramName</a>
+                                @if (!p.IsActive)
+                                {
+                                    <span class="badge bg-secondary ms-1">Pasif</span>
+                                }
+                                <div class="small text-muted">@p.ShopName · @p.RequiredStamps damga → @p.RewardName</div>
+                            </td>
+                            <td class="text-center">@p.CardCount</td>
+                            <td class="text-center">@p.ActiveCardsInPeriod</td>
+                            <td class="text-center fw-bold">@p.StampsInPeriod</td>
+                            <td class="text-center text-success">@p.RewardsEarnedInPeriod</td>
+                            <td class="text-center text-warning">@p.RewardsUsedInPeriod</td>
+                            <td class="text-center">@p.AverageLifetimeStamps.ToString("0.0")</td>
+                            <td class="text-center">
+                                @if (p.NearRewardCards > 0)
+                                {
+                                    <span class="badge bg-success">@p.NearRewardCards</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">0</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold">En Sadık 10 Müşteri (seçili dönem)</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Müşteri</th>
+                        <th class="text-center">Damga</th>
+                        <th class="text-center">Kazanılan Ödül</th>
+                        <th class="text-center">Kart</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.TopCustomers.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">Bu dönemde damga yok.</td></tr>
+                    }
+                    @for (var i = 0; i < Model.TopCustomers.Count; i++)
+                    {
+                        var c = Model.TopCustomers[i];
+                        <tr>
+                            <td class="text-muted">@(i + 1)</td>
+                            <td>
+                                <div class="fw-semibold">@c.FullName</div>
+                                <div class="small text-muted">@c.Email</div>
+                            </td>
+                            <td class="text-center fw-bold">@c.Stamps</td>
+                            <td class="text-center">@c.RewardsEarned</td>
+                            <td class="text-center">@c.CardCount</td>
+                            <td class="text-end">
+                                <a asp-controller="Users" asp-action="Details" asp-route-id="@c.UserId" class="btn btn-sm btn-outline-primary">Profil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

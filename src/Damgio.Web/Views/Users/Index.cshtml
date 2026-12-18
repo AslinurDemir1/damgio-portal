@@ -1,0 +1,170 @@
+@model Damgio.Web.Models.Admin.UserListViewModel
+@using Damgio.Core.Constants
+@using Damgio.Web.Services
+
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <nav aria-label="breadcrumb" class="mb-1">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a asp-controller="Admin" asp-action="Index">Yönetim Paneli</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Kullanıcılar</li>
+                </ol>
+            </nav>
+            <h1 class="h2 mb-0">Kullanıcı Yönetimi</h1>
+        </div>
+        <span class="badge bg-success">Hafta 7</span>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a asp-route-role="@Roles.Admin" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Admin</div>
+                    <div class="h3 fw-bold text-danger mb-0">@Model.AdminCount</div>
+                </div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a asp-route-role="@Roles.Cashier" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Kasiyer</div>
+                    <div class="h3 fw-bold text-warning mb-0">@Model.CashierCount</div>
+                </div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a asp-route-role="@Roles.Customer" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Müşteri</div>
+                    <div class="h3 fw-bold text-primary mb-0">@Model.CustomerCount</div>
+                </div></div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Kilitli Hesap</div>
+                <div class="h3 fw-bold text-secondary mb-0">@Model.LockedCount</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form asp-action="Index" method="get" class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label for="query" class="form-label small fw-bold">Ara (ad, e-posta, telefon)</label>
+                    <input id="query" name="query" value="@Model.Query" class="form-control" maxlength="100" placeholder="en az 2 karakter" />
+                </div>
+                <div class="col-md-3">
+                    <label for="role" class="form-label small fw-bold">Rol</label>
+                    <select id="role" name="role" class="form-select">
+                        <option value="">Tüm Roller</option>
+                        @foreach (var r in Roles.All)
+                        {
+                            <option value="@r" selected="@(Model.Role == r)">@UserAdminRules.RoleLabel(r)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Sıfırla</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white d-flex justify-content-between">
+            <span class="fw-bold">Kullanıcılar</span>
+            <span class="text-muted small">@Model.TotalCount kayıt</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>E-posta</th>
+                        <th>Roller</th>
+                        <th class="text-center">Kart</th>
+                        <th class="text-center">Şube</th>
+                        <th>Kayıt</th>
+                        <th>Durum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Users.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Kriterlere uyan kullanıcı yok.</td></tr>
+                    }
+                    @foreach (var u in Model.Users)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@u.FullName</td>
+                            <td>
+                                <div>@u.Email</div>
+                                @if (!string.IsNullOrEmpty(u.PhoneNumber))
+                                {
+                                    <div class="small text-muted">@u.PhoneNumber</div>
+                                }
+                            </td>
+                            <td>
+                                @foreach (var r in u.Roles)
+                                {
+                                    var cls = r == Roles.Admin ? "bg-danger" : r == Roles.Cashier ? "bg-warning text-dark" : "bg-primary";
+                                    <span class="badge @cls me-1">@UserAdminRules.RoleLabel(r)</span>
+                                }
+                            </td>
+                            <td class="text-center">@u.CardCount</td>
+                            <td class="text-center">@u.ShopCount</td>
+                            <td class="small text-muted">@u.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @if (u.IsLocked)
+                                {
+                                    <span class="badge bg-secondary">Kilitli</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success">Aktif</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Yönet</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer bg-white">
+                <nav aria-label="Sayfalama">
+                    <ul class="pagination pagination-sm mb-0 justify-content-center">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-route-query="@Model.Query" asp-route-role="@Model.Role" asp-route-page="@(Model.Page - 1)">‹ Önceki</a>
+                        </li>
+                        <li class="page-item disabled"><span class="page-link">@Model.Page / @Model.TotalPages</span></li>
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-route-query="@Model.Query" asp-route-role="@Model.Role" asp-route-page="@(Model.Page + 1)">Sonraki ›</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>

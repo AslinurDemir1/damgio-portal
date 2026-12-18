@@ -20,6 +20,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.UseApiStatusCodesForApiPaths();
 });
 
+// W7: rolü değişen / kilitlenen kullanıcının çerez oturumu en geç 1 dakikada yeniden doğrulanır (varsayılan 30 dk).
+builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 // D05: Cookie for MVC, JWT bearer for /api/v1 (signing key from user-secrets / env, D10).
 builder.Services.AddDamgioApiAuthentication(builder.Configuration, builder.Environment, out var usesEphemeralJwtKey);
 
