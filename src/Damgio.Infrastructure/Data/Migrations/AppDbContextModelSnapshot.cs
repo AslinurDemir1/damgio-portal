@@ -273,6 +273,8 @@ namespace Damgio.Infrastructure.Data.Migrations
 
                     b.HasIndex("DeviceId");
 
+                    b.HasIndex("CreatedAt", "Type");
+
                     b.HasIndex("StampCardId", "CreatedAt");
 
                     b.ToTable("StampEvents", (string)null);

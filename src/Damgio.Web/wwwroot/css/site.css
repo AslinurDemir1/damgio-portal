@@ -227,3 +227,36 @@ body {
   text-align: center;
   margin-bottom: 1.25rem;
 }
+
+/* W8: Keep touch targets and data-heavy admin pages comfortable at phone widths. */
+@media (max-width: 767.98px) {
+  .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .btn:not(.btn-close),
+  .page-link,
+  .navbar-toggler {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pagination {
+    gap: 0.25rem;
+  }
+
+  .pagination .page-link {
+    min-width: 44px;
+  }
+
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .damgio-card {
+    padding: 1.25rem 1rem;
+  }
+}

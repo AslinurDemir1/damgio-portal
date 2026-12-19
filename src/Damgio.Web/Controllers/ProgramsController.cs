@@ -23,6 +23,7 @@ public class ProgramsController : Controller
     public async Task<IActionResult> Index(int? shopId)
     {
         var query = _context.Programs
+            .AsNoTracking()
             .Include(p => p.Shop)
             .Include(p => p.StampCards)
             .AsQueryable();
@@ -30,7 +31,7 @@ public class ProgramsController : Controller
         if (shopId.HasValue)
         {
             query = query.Where(p => p.ShopId == shopId.Value);
-            ViewData["CurrentShop"] = await _context.Shops.FindAsync(shopId.Value);
+            ViewData["CurrentShop"] = await _context.Shops.AsNoTracking().FirstOrDefaultAsync(s => s.Id == shopId.Value);
         }
 
         var programs = await query
@@ -48,6 +49,7 @@ public class ProgramsController : Controller
             return NotFound();
 
         var program = await _context.Programs
+            .AsNoTracking()
             .Include(p => p.Shop)
             .Include(p => p.StampCards)
             .FirstOrDefaultAsync(m => m.Id == id);
@@ -179,6 +181,7 @@ public class ProgramsController : Controller
             return NotFound();
 
         var program = await _context.Programs
+            .AsNoTracking()
             .Include(p => p.Shop)
             .Include(p => p.StampCards)
             .FirstOrDefaultAsync(m => m.Id == id);
@@ -210,6 +213,7 @@ public class ProgramsController : Controller
     private async Task PopulateShopsDropDownListAsync(object? selectedShop = null)
     {
         var shops = await _context.Shops
+            .AsNoTracking()
             .OrderBy(s => s.Name)
             .ToListAsync();
 

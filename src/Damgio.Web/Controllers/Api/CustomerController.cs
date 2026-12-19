@@ -1,6 +1,7 @@
 using Damgio.Core.Common;
 using Damgio.Core.Entities;
 using Damgio.Core.Enums;
+using Damgio.Core.Rules;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
 using Damgio.Web.Auth;
@@ -27,12 +28,14 @@ public class CustomerController : ControllerBase
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
     private readonly IStampHistoryService _history;
+    private readonly TimeProvider _timeProvider;
 
-    public CustomerController(AppDbContext context, UserManager<AppUser> userManager, IStampHistoryService history)
+    public CustomerController(AppDbContext context, UserManager<AppUser> userManager, IStampHistoryService history, TimeProvider timeProvider)
     {
         _context = context;
         _userManager = userManager;
         _history = history;
+        _timeProvider = timeProvider;
     }
 
     /// <summary>
@@ -54,13 +57,14 @@ public class CustomerController : ControllerBase
         }
 
         var cards = await _context.StampCards
+            .AsNoTracking()
             .Include(c => c.Program!)
                 .ThenInclude(p => p.Shop!)
             .Where(c => c.UserId == userId)
             .OrderByDescending(c => c.UpdatedAt)
             .ToListAsync();
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var result = cards.Select(c =>
         {
             var cooldown = c.Program?.StampCooldownSeconds ?? 0;
@@ -169,6 +173,7 @@ public class CustomerController : ControllerBase
 
         var normalizedSlug = request.Slug.Trim().ToLowerInvariant();
         var shop = await _context.Shops
+            .AsNoTracking()
             .Include(s => s.Programs)
             .FirstOrDefaultAsync(s => s.Slug == normalizedSlug);
 
@@ -185,6 +190,7 @@ public class CustomerController : ControllerBase
         // Cihaz anahtarı SHA-256 doğrulaması (D09)
         var keyHash = DeviceKeyHelper.ComputeHash(request.Key);
         var device = await _context.Devices
+            .AsNoTracking()
             .Include(d => d.Program)
             .FirstOrDefaultAsync(d => d.ShopId == shop.Id && d.KeyHash == keyHash && d.IsActive);
 
@@ -202,13 +208,22 @@ public class CustomerController : ControllerBase
             return BadRequest(new ApiErrorResponse("VALIDATION", "Cihaza bağlı sadakat programı aktif değildir."));
         }
 
-        // Müşteri kartını al veya oluştur (otomatik kayıt)
-        var card = await _context.StampCards
-            .FirstOrDefaultAsync(c => c.UserId == userId && c.ProgramId == program.Id);
+        // Tap ve kasa aynı D07/D08 kurallarını kullanır. Kilit, iki eşzamanlı dokunmanın
+        // aynı karta iki kez damga yazmasını engeller.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var cardId = await _context.StampCards
+            .AsNoTracking()
+            .Where(c => c.UserId == userId && c.ProgramId == program.Id)
+            .Select(c => (int?)c.Id)
+            .FirstOrDefaultAsync();
 
-        var now = DateTime.UtcNow;
-
-        if (card is null)
+        StampCard card;
+        if (cardId.HasValue)
+        {
+            await LockCardAsync(cardId.Value);
+            card = await _context.StampCards.FirstAsync(c => c.Id == cardId.Value);
+        }
+        else
         {
             card = new StampCard
             {
@@ -216,69 +231,38 @@ public class CustomerController : ControllerBase
                 ProgramId = program.Id,
                 CurrentStamps = 0,
                 LifetimeStamps = 0,
-                CreatedAt = now,
-                UpdatedAt = now
+                CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
+                UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime
             };
             _context.StampCards.Add(card);
             await _context.SaveChangesAsync();
+            await LockCardAsync(card.Id);
         }
 
-        // Soğuma süresi kontrolü (D07)
-        if (card.LastStampAt.HasValue && program.StampCooldownSeconds > 0)
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var stampResult = StampRules.ApplyStamp(card, program, now);
+        if (stampResult.Outcome == StampOutcome.Cooldown)
         {
-            var elapsed = (now - card.LastStampAt.Value).TotalSeconds;
-            if (elapsed < program.StampCooldownSeconds)
-            {
-                var remaining = (int)Math.Ceiling(program.StampCooldownSeconds - elapsed);
-                return StatusCode(StatusCodes.Status429TooManyRequests,
-                    new ApiErrorResponse("COOLDOWN", $"Soğuma süresi aktif. Lütfen {remaining} saniye bekleyin."));
-            }
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new ApiErrorResponse("COOLDOWN", $"Soğuma süresi aktif. Lütfen {stampResult.RemainingCooldownSeconds} saniye bekleyin."));
         }
 
-        // Damga ve Ödül Döngüsü Mantığı (D08)
-        var nextStamps = card.CurrentStamps + 1;
-        card.LifetimeStamps += 1;
-        var rewardEarned = false;
-        string message;
-
-        if (nextStamps >= program.RequiredStamps)
+        _context.StampEvents.Add(new StampEvent
         {
-            // Ödül hak edildi: Döngü sıfırlanır
-            rewardEarned = true;
-            card.CurrentStamps = 0;
-
-            _context.StampEvents.Add(new StampEvent
-            {
-                StampCardId = card.Id,
-                Type = StampEventType.RewardEarned,
-                Source = StampSource.Tap,
-                DeviceId = device.Id,
-                CreatedAt = now
-            });
-
-            message = $"Tebrikler! {program.RewardName} ödülünüzü kazandınız! Damgalarınız sıfırlandı ve yeni döngünüz başladı.";
-        }
-        else
-        {
-            // Standart damga
-            card.CurrentStamps = nextStamps;
-
-            _context.StampEvents.Add(new StampEvent
-            {
-                StampCardId = card.Id,
-                Type = StampEventType.Stamp,
-                Source = StampSource.Tap,
-                DeviceId = device.Id,
-                CreatedAt = now
-            });
-
-            message = $"1 damga eklendi ({card.CurrentStamps}/{program.RequiredStamps}).";
-        }
-
-        card.LastStampAt = now;
-        card.UpdatedAt = now;
+            StampCardId = card.Id,
+            Type = stampResult.EventType!.Value,
+            Source = StampSource.Tap,
+            DeviceId = device.Id,
+            CreatedAt = now
+        });
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        var rewardEarned = stampResult.Outcome == StampOutcome.RewardEarned;
+        var message = rewardEarned
+            ? $"Tebrikler! {program.RewardName} ödülünüzü kazandınız! Damgalarınız sıfırlandı ve yeni döngünüz başladı."
+            : $"1 damga eklendi ({card.CurrentStamps}/{program.RequiredStamps}).";
 
         var response = new TapResponseDto
         {
@@ -291,9 +275,13 @@ public class CustomerController : ControllerBase
             RewardName = program.RewardName,
             CardId = card.Id,
             ShopName = shop.Name,
-            RemainingCooldownSeconds = program.StampCooldownSeconds
+            RemainingCooldownSeconds = 0
         };
 
         return Ok(response);
     }
+
+    private Task LockCardAsync(int cardId) =>
+        _context.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM \"StampCards\" WHERE \"Id\" = {cardId} FOR UPDATE");
 }

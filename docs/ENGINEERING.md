@@ -129,6 +129,12 @@ unhandled exceptions → `/Home/Error` (outside Development). Identity errors ar
 
 Newest first.
 
+### 2026-12-19 — Week 8 (Aslınur part): mobile, performance and tap cleanup
+
+- Mobile: navigation now collapses at the medium breakpoint; the obsolete Week 4 navigation badge is removed. Phone-width controls have 44 px touch targets, tables retain horizontal scroll inside their responsive containers, and account forms provide email/phone/password autocomplete and mobile keyboard hints.
+- Performance: read-only Programs, Shops and customer-card API queries use `AsNoTracking()`. Admin event filtering has an index on `(CreatedAt, Type)`; response compression and one-week static-file cache headers are enabled.
+- Consistency: `POST /api/v1/tap` now locks the card row in a transaction and delegates cooldown/reward-cycle decisions to `StampRules`, matching the cashier desk flow.
+
 ### 2026-12-13 — Week 8 (Zehra part): end-to-end tests, error messages
 
 - End-to-end tests: `tests/Damgio.Tests/EndToEnd/` — `WebApplicationFactory<Program>` runs the whole app against a
