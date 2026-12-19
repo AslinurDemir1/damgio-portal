@@ -58,9 +58,14 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
+        // W8: a locked account (admin lock or too many attempts) gets its own message instead of "wrong password".
         ModelState.AddModelError(
             string.Empty,
-            "Geçersiz e-posta veya şifre.");
+            result.IsLockedOut
+                ? "Hesabınız kilitli. Kilit bir yönetici tarafından konduysa işletmeyle iletişime geçin; çok fazla hatalı deneme yaptıysanız birkaç dakika sonra tekrar deneyin."
+                : result.IsNotAllowed
+                    ? "Hesabınız henüz giriş için onaylanmamış."
+                    : "Geçersiz e-posta veya şifre.");
 
         return View(model);
     }
