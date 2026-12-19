@@ -27,7 +27,8 @@ public static class DependencyInjection
                 options.Lockout.MaxFailedAccessAttempts = 5;
             })
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddErrorDescriber<TurkishIdentityErrorDescriber>(); // W8: Turkish Identity errors on forms
 
         return services;
     }

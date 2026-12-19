@@ -96,15 +96,13 @@ catch (Exception ex)
     app.Logger.LogWarning(ex, "Veritabanı tohumlama (DbSeeder) atlandı: {Message}", ex.Message);
 }
 
+// W8: Turkish error pages for MVC, ApiErrorResponse JSON for every /api error (exceptions and unknown routes too).
+app.UseDamgioErrorHandling();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Damgio API v1"));
-}
-else
-{
-    app.UseExceptionHandler("/Home/Error");
-    app.UseHsts();
 }
 
 app.UseHttpsRedirection();
