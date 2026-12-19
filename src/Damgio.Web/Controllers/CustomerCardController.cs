@@ -116,6 +116,8 @@ public class CustomerCardController : Controller
 
         if (shop is null)
         {
+            // W8: unknown shop is a real 404 too (was 200), so crawlers / the iOS web view see the error.
+            Response.StatusCode = StatusCodes.Status404NotFound;
             ViewBag.Slug = normalizedSlug;
             return View("ShopNotFound");
         }
