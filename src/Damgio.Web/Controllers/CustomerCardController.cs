@@ -111,6 +111,7 @@ public class CustomerCardController : Controller
             return RedirectToActionPermanent(nameof(Index), new { slug = normalizedSlug });
         }
         var shop = await _context.Shops
+            .AsNoTracking()
             .Include(s => s.Programs)
             .FirstOrDefaultAsync(s => s.Slug == normalizedSlug);
 
@@ -146,6 +147,7 @@ public class CustomerCardController : Controller
             {
                 // Müşterinin bu programda bir kartı var mı?
                 card = await _context.StampCards
+                    .AsNoTracking()
                     .Include(c => c.Events)
                     .FirstOrDefaultAsync(c => c.UserId == currentUser.Id && c.ProgramId == program.Id);
 
@@ -273,6 +275,7 @@ public class CustomerCardController : Controller
         }
 
         var shop = await _context.Shops
+            .AsNoTracking()
             .Include(s => s.Programs)
             .FirstOrDefaultAsync(s => s.Slug == normalizedSlug);
 
@@ -291,6 +294,7 @@ public class CustomerCardController : Controller
         // NFC Cihaz Doğrulaması (Karar D09: KeyHash eşleşmesi)
         var keyHash = DeviceKeyHelper.ComputeHash(k);
         var device = await _context.Devices
+            .AsNoTracking()
             .Include(d => d.Program)
             .FirstOrDefaultAsync(d => d.ShopId == shop.Id && d.KeyHash == keyHash && d.IsActive);
 

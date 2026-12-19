@@ -85,6 +85,7 @@ public class ShopsController : Controller
     public async Task<IActionResult> Index()
     {
         var shops = await _context.Shops
+            .AsNoTracking()
             .Include(s => s.Programs)
             .OrderByDescending(s => s.CreatedAt)
             .ToListAsync();
@@ -99,6 +100,7 @@ public class ShopsController : Controller
             return NotFound();
 
         var shop = await _context.Shops
+            .AsNoTracking()
             .Include(s => s.Programs)
             .Include(s => s.Members)
             .Include(s => s.Devices)
@@ -109,6 +111,7 @@ public class ShopsController : Controller
 
         var memberUserIds = shop.Members.Select(m => m.UserId).Distinct().ToList();
         var users = await _userManager.Users
+            .AsNoTracking()
             .Where(u => memberUserIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => new { u.FullName, u.Email });
 

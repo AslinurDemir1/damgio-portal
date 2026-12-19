@@ -97,6 +97,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .OnDelete(DeleteBehavior.SetNull);
 
             e.HasIndex(x => new { x.StampCardId, x.CreatedAt });
+            // Yönetici raporları zaman aralığı ve olay türüne göre filtrelenir.
+            e.HasIndex(x => new { x.CreatedAt, x.Type });
         });
 
         builder.Entity<ShopMember>(e =>

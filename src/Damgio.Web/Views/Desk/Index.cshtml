@@ -65,8 +65,9 @@
 
                         <input id="query"
                                name="query"
-                               type="text"
+                               type="search"
                                class="form-control rounded-3"
+                               autocomplete="off"
                                value="@Model.SearchQuery"
                                placeholder="Ad soyad, telefon, e-posta veya kart numarası"
                                minlength="1"
@@ -188,7 +189,7 @@
                                             <input type="hidden" name="cardId" value="@card.CardId" />
                                             <input type="hidden" name="shopId" value="@Model.SelectedShopId" />
                                             <input type="hidden" name="query" value="@Model.SearchQuery" />
-                                            <button type="submit" class="btn btn-success w-100 rounded-pill py-2 small fw-semibold"
+                                            <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-semibold"
                                                     disabled="@(!card.CanStampNow)">
                                                 ➕ 1 Damga Bas
                                             </button>
@@ -200,14 +201,14 @@
                                             <input type="hidden" name="cardId" value="@card.CardId" />
                                             <input type="hidden" name="shopId" value="@Model.SelectedShopId" />
                                             <input type="hidden" name="query" value="@Model.SearchQuery" />
-                                            <button type="submit" class="btn btn-warning w-100 rounded-pill py-2 small fw-semibold text-dark"
+                                            <button type="submit" class="btn btn-warning w-100 rounded-pill py-2 fw-semibold text-dark"
                                                     disabled="@(card.AvailableRewards <= 0)">
                                                 🎁 Ödülü Kullan
                                             </button>
                                         </form>
                                     </div>
                                     <div class="col-12">
-                                        <a class="btn btn-outline-secondary w-100 rounded-pill py-2 small"
+                                        <a class="btn btn-outline-secondary w-100 rounded-pill py-2"
                                            asp-controller="Desk" asp-action="History"
                                            asp-route-id="@card.CardId"
                                            asp-route-shopId="@Model.SelectedShopId"
