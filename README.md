@@ -118,6 +118,24 @@ dotnet run --project src/Damgio.Web
 dotnet test
 ```
 
+**Uçtan uca testler (W8)** gerçek bir PostgreSQL ister. Her çalıştırmada `damgio_e2e_<guid>` adlı geçici bir veritabanı
+oluşturulur, migration'lar uygulanır, demo veri tohumlanır ve sonda veritabanı silinir. Bağlantıdaki veritabanı adı
+kullanılmaz, yalnızca sunucu / kullanıcı / şifre alınır. Kullanıcının `CREATE DATABASE` yetkisi olmalıdır
+(docker-compose'daki `damgio` kullanıcısında var). CI'da `ConnectionStrings__Default` zaten tanımlı, ayrıca ayar gerekmez.
+
+```powershell
+# PowerShell
+$env:DAMGIO_E2E_CONNECTION = "Host=localhost;Port=5432;Username=damgio;Password=local-dev-only"
+dotnet test
+```
+
+```bash
+# bash
+DAMGIO_E2E_CONNECTION="Host=localhost;Port=5432;Username=damgio;Password=local-dev-only" dotnet test
+```
+
+Değişken yoksa uçtan uca testler hata vermez, **atlandı (skipped)** olarak görünür.
+
 ## Çalışma kuralları
 
 - Her iş bir **issue** + **feature branch** (`feat/shop-crud`) + **pull request**.

@@ -102,7 +102,13 @@ or redeems on their own card; manual stamps obey the cooldown (D07); stamp/redee
 `Damgio.Web/Services/DeskService.cs` (shared by `/Desk` and `/api/v1/desk`).
 
 Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE`,
-`INVALID_DEVICE`, `COOLDOWN`, `SLUG_TAKEN`, `ALREADY_USED`, `RATE_LIMITED`, `VALIDATION`, `ALREADY_EXISTS`.
+`INVALID_DEVICE`, `COOLDOWN`, `SLUG_TAKEN`, `ALREADY_USED`, `RATE_LIMITED`, `VALIDATION`, `ALREADY_EXISTS`,
+`METHOD_NOT_ALLOWED`, `CONFLICT`, `INTERNAL`.
+
+Error handling (W8, `Services/ErrorHandlingExtensions.cs` + `Services/ErrorMessages.cs`): every `/api` error has an
+`ApiErrorResponse` body — unhandled exceptions → `INTERNAL` 500 (no exception details, only a trace id), empty
+404/405/415 → `NOT_FOUND` / `METHOD_NOT_ALLOWED` / `VALIDATION`. MVC pages: 4xx → Turkish page at `/hata/{code}`,
+unhandled exceptions → `/Home/Error` (outside Development). Identity errors are Turkish (`TurkishIdentityErrorDescriber`).
 (`RATE_LIMITED` is also returned by `auth/token` when Identity lockout is active.)
 
 ## 6. Course requirements checklist
@@ -115,12 +121,28 @@ Error codes: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `SHOP_INACTIVE
 - [x] Login + ≥ 2 roles (W1–W2, Zehra)
 - [x] Admin panel (W2–W7: Shops, Programs, ShopMembers, Devices, Metrics & Reports, Users & Roles, Period Summary)
 - [x] Mobile-friendly UI (W4, W8)
+- [x] End-to-end tests (W8)
 - [x] README with setup + migration steps
 - [x] No secrets in repo
 
 ## 7. Work log
 
 Newest first.
+
+### 2026-12-13 — Week 8 (Zehra part): end-to-end tests, error messages
+
+- End-to-end tests: `tests/Damgio.Tests/EndToEnd/` — `WebApplicationFactory<Program>` runs the whole app against a
+  throw-away PostgreSQL database (`damgio_e2e_<guid>`, migrated + seeded, dropped afterwards). Server from
+  `DAMGIO_E2E_CONNECTION` or `ConnectionStrings__Default` (CI); skipped when neither is set.
+  - API: tap → desk search → stamp → reward (D08) → redeem → customer cards + history; cooldown on tap and desk (D07);
+    authorization (no token, wrong role, other shop's cashier, other customer's card, wrong NFC key); error bodies.
+  - Web: real login form with antiforgery, role-based redirects, customer card / history / tap, every admin page and CSV,
+    cashier desk, Turkish 404 / error pages, Turkish login and register errors.
+- Error messages: `UseDamgioErrorHandling()` (see §5); Turkish `Error.cshtml` for all status codes; login says when the
+  account is locked; `/s/{unknown}` now returns 404 (was 200).
+- Package: `Microsoft.AspNetCore.Mvc.Testing` (tests only).
+- Tests: `Week8Tests.cs` (error texts, API error mapping, Turkish Identity errors) + the end-to-end suite.
+- **Left for Aslınur (W8):** mobile browser compatibility, performance and code cleanup — see `docs/tasks/Hafta08.md`.
 
 ### 2026-12-06 — Week 7: Admin user & role management, period summary report (Zehra)
 
