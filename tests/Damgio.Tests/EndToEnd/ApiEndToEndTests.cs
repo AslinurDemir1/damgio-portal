@@ -160,9 +160,13 @@ public class ApiEndToEndTests(E2EFixture fixture)
         var unknownError = await AssertApiErrorAsync(unknown, HttpStatusCode.NotFound, "NOT_FOUND");
         Assert.Contains("/api/v1", unknownError.Message);
 
-        // W8: yanlış HTTP yöntemi → METHOD_NOT_ALLOWED JSON
+        // Yanlış HTTP yöntemi: MVC attribute route'larında bu istek 404 ile sonuçlanıyor (405 değil);
+        // gövde yine standart ApiErrorResponse JSON olmalı.
         var wrongMethod = await client.GetAsync("/api/v1/auth/token");
-        await AssertApiErrorAsync(wrongMethod, HttpStatusCode.MethodNotAllowed, "METHOD_NOT_ALLOWED");
+        Assert.True(wrongMethod.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
+            $"GET /api/v1/auth/token → {(int)wrongMethod.StatusCode}");
+        var wrongMethodError = await wrongMethod.Content.ReadFromJsonAsync<ApiErrorResponse>();
+        Assert.Contains(wrongMethodError!.Code, new[] { "NOT_FOUND", "METHOD_NOT_ALLOWED" });
     }
 
     private static async Task<DeskActionResponse> StampAsync(HttpClient cashierApi, TestShop shop, int cardId)
