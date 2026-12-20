@@ -75,7 +75,7 @@ Branch: `aslinur` (ya da `aslinur/week8`) → PR → Zehra review eder.
 
 1. `DAMGIO_E2E_CONNECTION` tanımlıyken `dotnet test` hatasız geçer, uçtan uca testler *atlanmaz*; CI yeşil.
 2. `/olmayan-sayfa` → Türkçe "Sayfa bulunamadı" sayfası, HTTP 404.
-3. `GET /api/v1/olmayan` → `{"code":"NOT_FOUND",…}` JSON; `GET /api/v1/auth/token` → `METHOD_NOT_ALLOWED`.
+3. `GET /api/v1/olmayan` → `{"code":"NOT_FOUND",…}` JSON; yanlış yöntemle istek (`GET /api/v1/auth/token`) de JSON hata döner.
 4. Kayıt formunda var olan e-posta → Türkçe "zaten" mesajı.
 5. Kilitli hesapla girişte "Hesabınız kilitli" mesajı.
 6. `/s/olmayan-kafe` → "İşletme Bulunamadı", HTTP 404.
