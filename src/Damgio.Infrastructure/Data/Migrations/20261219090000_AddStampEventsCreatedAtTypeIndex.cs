@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Damgio.Infrastructure.Data.Migrations;
 
 /// <summary>Supports time-window and event-type filters used by the admin reports.</summary>
-[Migration("20261219090000_AddStampEventsCreatedAtTypeIndex")]
 public partial class AddStampEventsCreatedAtTypeIndex : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
