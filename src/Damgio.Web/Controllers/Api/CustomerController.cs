@@ -106,6 +106,7 @@ public class CustomerController : ControllerBase
     /// <response code="200">Geçmiş getirildi</response>
     /// <response code="401">Kullanıcı kimliği doğrulanmamış</response>
     /// <response code="404">Kart bulunamadı veya kullanıcıya ait değil</response>
+    /// <param name="cancellationToken">İstek iptal belirteci</param>
     [HttpGet("me/cards/{cardId:int}/events")]
     [ProducesResponseType(typeof(StampEventPageDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -211,33 +212,7 @@ public class CustomerController : ControllerBase
         // Tap ve kasa aynı D07/D08 kurallarını kullanır. Kilit, iki eşzamanlı dokunmanın
         // aynı karta iki kez damga yazmasını engeller.
         await using var transaction = await _context.Database.BeginTransactionAsync();
-        var cardId = await _context.StampCards
-            .AsNoTracking()
-            .Where(c => c.UserId == userId && c.ProgramId == program.Id)
-            .Select(c => (int?)c.Id)
-            .FirstOrDefaultAsync();
-
-        StampCard card;
-        if (cardId.HasValue)
-        {
-            await LockCardAsync(cardId.Value);
-            card = await _context.StampCards.FirstAsync(c => c.Id == cardId.Value);
-        }
-        else
-        {
-            card = new StampCard
-            {
-                UserId = userId,
-                ProgramId = program.Id,
-                CurrentStamps = 0,
-                LifetimeStamps = 0,
-                CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
-                UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime
-            };
-            _context.StampCards.Add(card);
-            await _context.SaveChangesAsync();
-            await LockCardAsync(card.Id);
-        }
+        var card = await _context.OpenAndLockStampCardAsync(userId, program.Id, _timeProvider.GetUtcNow().UtcDateTime);
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var stampResult = StampRules.ApplyStamp(card, program, now);
@@ -280,8 +255,4 @@ public class CustomerController : ControllerBase
 
         return Ok(response);
     }
-
-    private Task LockCardAsync(int cardId) =>
-        _context.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM \"StampCards\" WHERE \"Id\" = {cardId} FOR UPDATE");
 }
