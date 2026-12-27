@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Damgio.Core.Common;
 using Damgio.Core.Entities;
 using Damgio.Core.Enums;
+using Damgio.Core.Rules;
 using Damgio.Infrastructure.Data;
 using Damgio.Infrastructure.Identity;
 using Damgio.Web.Models.Customer;
@@ -320,81 +321,55 @@ public class CustomerCardController : Controller
             return RedirectToAction("Login", "Account");
         }
 
-        // Müşteri kartını getir veya oluştur
-        var card = await _context.StampCards
-            .FirstOrDefaultAsync(c => c.UserId == currentUser.Id && c.ProgramId == program.Id);
-
+        // W9: kasa ve API ile aynı kural sınıfı (StampRules, D07/D08) ve aynı satır kilidi.
+        // Aynı anda gelen iki dokunuştan biri damga basar, diğeri soğuma uyarısı alır.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         var now = DateTime.UtcNow;
 
-        if (card is null)
+        // Kart yoksa aç; aynı anda başka bir istek açtıysa benzersiz indeks hatası yerine o kart kullanılır.
+        await _context.Database.ExecuteSqlAsync($"""
+            INSERT INTO "StampCards" ("UserId", "ProgramId", "CurrentStamps", "LifetimeStamps", "CreatedAt", "UpdatedAt")
+            VALUES ({currentUser.Id}, {program.Id}, 0, 0, {now}, {now})
+            ON CONFLICT ("UserId", "ProgramId") DO NOTHING
+            """);
+        await _context.Database.ExecuteSqlAsync($"""
+            SELECT 1 FROM "StampCards" WHERE "UserId" = {currentUser.Id} AND "ProgramId" = {program.Id} FOR UPDATE
+            """);
+
+        var card = await _context.StampCards
+            .FirstAsync(c => c.UserId == currentUser.Id && c.ProgramId == program.Id);
+
+        // Kilit beklenmiş olabilir; soğuma süresi güncel saatle hesaplanır.
+        now = DateTime.UtcNow;
+        var result = StampRules.ApplyStamp(card, program, now);
+
+        if (!result.Changed)
         {
-            card = new StampCard
-            {
-                UserId = currentUser.Id,
-                ProgramId = program.Id,
-                CurrentStamps = 0,
-                LifetimeStamps = 0,
-                CreatedAt = now,
-                UpdatedAt = now
-            };
-            _context.StampCards.Add(card);
-            await _context.SaveChangesAsync();
+            TempData["WarningMessage"] = $"Çok hızlı damga basamazsınız! Lütfen {result.RemainingCooldownSeconds} saniye bekleyin (Soğuma süresi).";
+            return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
         }
 
-        // Soğuma süresi kontrolü (Karar D07)
-        if (card.LastStampAt.HasValue && program.StampCooldownSeconds > 0)
+        _context.StampEvents.Add(new StampEvent
         {
-            var elapsed = (now - card.LastStampAt.Value).TotalSeconds;
-            if (elapsed < program.StampCooldownSeconds)
-            {
-                var waitSeconds = (int)Math.Ceiling(program.StampCooldownSeconds - elapsed);
-                TempData["WarningMessage"] = $"Çok hızlı damga basamazsınız! Lütfen {waitSeconds} saniye bekleyin (Soğuma süresi).";
-                return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
-            }
-        }
+            StampCardId = card.Id,
+            Type = result.EventType!.Value,
+            Source = StampSource.Tap,
+            DeviceId = device.Id,
+            CreatedAt = now
+        });
 
-        // Damga ve Ödül Döngüsü Mantığı (Karar D08)
-        var nextStamps = card.CurrentStamps + 1;
-        card.LifetimeStamps += 1;
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
-        if (nextStamps >= program.RequiredStamps)
+        if (result.Outcome == StampOutcome.RewardEarned)
         {
-            // Hedefe ulaşıldı: Ödül hak edildi ve damgalar sıfırlandı
-            card.CurrentStamps = 0;
-
-            _context.StampEvents.Add(new StampEvent
-            {
-                StampCardId = card.Id,
-                Type = StampEventType.RewardEarned,
-                Source = StampSource.Tap,
-                DeviceId = device.Id,
-                CreatedAt = now
-            });
-
             TempData["RewardEarned"] = true;
             TempData["SuccessMessage"] = $"Tebrikler! {program.RewardName} ödülünüzü kazandınız! Damgalarınız sıfırlandı ve yeni ödül turunuz başladı.";
         }
         else
         {
-            // Normal damga eklendi
-            card.CurrentStamps = nextStamps;
-
-            _context.StampEvents.Add(new StampEvent
-            {
-                StampCardId = card.Id,
-                Type = StampEventType.Stamp,
-                Source = StampSource.Tap,
-                DeviceId = device.Id,
-                CreatedAt = now
-            });
-
             TempData["SuccessMessage"] = $"Damganız başarıyla basıldı! ({card.CurrentStamps} / {program.RequiredStamps})";
         }
-
-        card.LastStampAt = now;
-        card.UpdatedAt = now;
-
-        await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index), new { slug = normalizedSlug });
     }
