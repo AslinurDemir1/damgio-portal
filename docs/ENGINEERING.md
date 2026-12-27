@@ -92,7 +92,8 @@ Reserved slugs: `admin`, `api`, `desk`, `s`, `account`, `login`, `swagger`.
 | GET | `/api/v1/desk/shops/{shopId}/cards/{cardId}/events` | Cashier (member of shop), Admin |
 
 Auth (D05): `[ApiAuthorize]` uses the `DamgioApi` policy scheme — `Authorization: Bearer` → JWT, otherwise the
-Identity cookie. JWT claims: `sub`, `email`, `name`, `role` (one per role). Signing key `Jwt:SigningKey`
+Identity cookie. JWT claims: `sub`, `email`, `name`, `role` (one per role),
+`ssh` (SHA-256 of the security stamp; checked on every request, so locking a user or changing roles revokes tokens). Signing key `Jwt:SigningKey`
 from user-secrets / env (D10). 401/403 on `/api` return `ApiErrorResponse` JSON, never a login redirect.
 All `[ApiController]` validation failures return `VALIDATION` with per-field `details`.
 
@@ -128,6 +129,13 @@ unhandled exceptions → `/Home/Error` (outside Development). Identity errors ar
 ## 7. Work log
 
 Newest first.
+
+### 2026-12-27 — Week 9: security review
+
+- JWT revocation: tokens carry `ssh`; `OnTokenValidated` compares it with the user's current security stamp. Locked, deleted or re-roled users get 401 at once instead of after token expiry (120 min). Tokens issued before this change are rejected; clients sign in again.
+- Web tap: `/s/{slug}/tap` now uses `StampRules` in a transaction with a row lock, like the API and the desk; first-card creation uses `ON CONFLICT DO NOTHING`.
+- Authorization sweep: no unprotected admin or API action found; `Week9Tests` fails when a new action has no `[Authorize]` and is not on the public list.
+- Tests: `Week9Tests.cs`, `EndToEnd/SecurityEndToEndTests.cs`.
 
 ### 2026-12-19 — Week 8 (Aslınur part): mobile, performance and tap cleanup
 

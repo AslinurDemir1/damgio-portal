@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Damgio.Infrastructure.Identity;
 using Damgio.Web.Models.Api.Common;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,6 +11,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Damgio.Web.Auth;
+
+/// <summary>The token is genuine but was revoked: account deleted or locked, or roles changed (W9).</summary>
+public sealed class TokenRevokedException() : Exception("The access token has been revoked.");
 
 /// <summary>
 /// Wires D05: Identity cookie for MVC, JWT bearer for <c>/api/v1</c>, and a policy scheme that picks one per request.
@@ -80,7 +84,7 @@ public static class ApiAuthenticationExtensions
             {
                 bearer.Events = new JwtBearerEvents
                 {
-                    OnTokenValidated = context =>
+                    OnTokenValidated = async context =>
                     {
                         // UserManager.GetUserId reads ClaimTypes.NameIdentifier; mirror "sub" into it.
                         if (context.Principal?.Identity is ClaimsIdentity identity &&
@@ -93,14 +97,27 @@ public static class ApiAuthenticationExtensions
                             }
                         }
 
-                        return Task.CompletedTask;
+                        // W9: a signed, unexpired token is not enough. If the account was deleted or locked, or its
+                        // roles changed, the security stamp no longer matches and the token is rejected at once.
+                        var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
+                        var userId = context.Principal?.FindFirst(JwtClaimNames.Subject)?.Value;
+                        var user = string.IsNullOrEmpty(userId) ? null : await users.FindByIdAsync(userId);
+                        var tokenStamp = context.Principal?.FindFirst(JwtClaimNames.StampHash)?.Value;
+
+                        if (user is null || !JwtTokenService.IsStampCurrent(tokenStamp, user.SecurityStamp))
+                        {
+                            context.Fail(new TokenRevokedException());
+                        }
                     },
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();
-                        var message = context.AuthenticateFailure is SecurityTokenExpiredException
-                            ? "Oturum süresi doldu. Lütfen yeniden giriş yapın."
-                            : "Bu işlem için geçerli bir erişim anahtarı (Bearer token) gereklidir.";
+                        var message = context.AuthenticateFailure switch
+                        {
+                            SecurityTokenExpiredException => "Oturum süresi doldu. Lütfen yeniden giriş yapın.",
+                            TokenRevokedException => "Oturumunuz artık geçerli değil. Lütfen yeniden giriş yapın.",
+                            _ => "Bu işlem için geçerli bir erişim anahtarı (Bearer token) gereklidir.",
+                        };
                         context.Response.Headers.WWWAuthenticate = "Bearer";
                         await WriteApiErrorAsync(context.Response, StatusCodes.Status401Unauthorized, "UNAUTHENTICATED", message);
                     },

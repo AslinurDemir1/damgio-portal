@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -14,6 +15,9 @@ public static class JwtClaimNames
     public const string Email = "email";
     public const string Name = "name";
     public const string Role = "role";
+
+    /// <summary>SHA-256 of the user's Identity security stamp; a changed stamp revokes the token (W9).</summary>
+    public const string StampHash = "ssh";
 }
 
 /// <summary>An issued access token.</summary>
@@ -22,7 +26,7 @@ public sealed record IssuedToken(string AccessToken, DateTime ExpiresAtUtc, int 
 /// <summary>Creates signed JWT access tokens for the Web API (D05).</summary>
 public interface IJwtTokenService
 {
-    IssuedToken CreateToken(string userId, string? email, string? fullName, IEnumerable<string> roles);
+    IssuedToken CreateToken(string userId, string? email, string? fullName, IEnumerable<string> roles, string? securityStamp = null);
 }
 
 /// <summary>
@@ -39,7 +43,7 @@ public sealed class JwtTokenService : IJwtTokenService
         _timeProvider = timeProvider;
     }
 
-    public IssuedToken CreateToken(string userId, string? email, string? fullName, IEnumerable<string> roles)
+    public IssuedToken CreateToken(string userId, string? email, string? fullName, IEnumerable<string> roles, string? securityStamp = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
         ArgumentNullException.ThrowIfNull(roles);
@@ -63,6 +67,11 @@ public sealed class JwtTokenService : IJwtTokenService
             claims.Add(new Claim(JwtClaimNames.Name, fullName));
         }
 
+        if (!string.IsNullOrEmpty(securityStamp))
+        {
+            claims.Add(new Claim(JwtClaimNames.StampHash, HashSecurityStamp(securityStamp)));
+        }
+
         foreach (var role in roles.Distinct(StringComparer.Ordinal))
         {
             claims.Add(new Claim(JwtClaimNames.Role, role));
@@ -84,6 +93,19 @@ public sealed class JwtTokenService : IJwtTokenService
 
         return new IssuedToken(token, expires, expiresIn);
     }
+
+    /// <summary>The stamp itself is secret, so only its hash is written into the (readable) token.</summary>
+    public static string HashSecurityStamp(string securityStamp) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(securityStamp)));
+
+    /// <summary>
+    /// True when the token was issued with the user's current security stamp. Locking an account or changing
+    /// its roles refreshes the stamp, so older tokens stop matching.
+    /// </summary>
+    public static bool IsStampCurrent(string? tokenStampHash, string? currentSecurityStamp) =>
+        !string.IsNullOrEmpty(tokenStampHash) &&
+        !string.IsNullOrEmpty(currentSecurityStamp) &&
+        string.Equals(tokenStampHash, HashSecurityStamp(currentSecurityStamp), StringComparison.Ordinal);
 
     /// <summary>Symmetric key shared by the issuer and the JWT bearer validator.</summary>
     public static SymmetricSecurityKey CreateSigningKey(string signingKey)

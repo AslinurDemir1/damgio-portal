@@ -72,7 +72,7 @@ public class AuthController : ControllerBase
         }
 
         var roles = (await _userManager.GetRolesAsync(user)).OrderBy(r => r, StringComparer.Ordinal).ToList();
-        var issued = _tokenService.CreateToken(user.Id, user.Email, user.FullName, roles);
+        var issued = _tokenService.CreateToken(user.Id, user.Email, user.FullName, roles, user.SecurityStamp);
 
         return Ok(new TokenResponse
         {
