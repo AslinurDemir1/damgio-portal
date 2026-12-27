@@ -29,6 +29,7 @@ public interface IStampHistoryService
     /// <param name="includeActors">
     /// True for staff screens (cashier/admin see who stamped). False for the customer: actor ids and names are left out.
     /// </param>
+    /// <param name="cancellationToken">Cancels the query.</param>
     Task<StampEventPageDto> GetCardEventsAsync(
         int cardId,
         StampHistoryQuery query,

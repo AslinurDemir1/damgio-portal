@@ -73,6 +73,65 @@ public class SecurityEndToEndTests(E2EFixture fixture)
         Assert.Equal(1, card.LifetimeStamps);
     }
 
+    [E2EFact]
+    public async Task ConcurrentApiTaps_WriteExactlyOneStamp()
+    {
+        var customer = await fixture.CreateUserAsync(E2EFixture.CustomerRole, "hizli-api");
+        var shop = await fixture.CreateShopAsync(requiredStamps: 5, cooldownSeconds: 600);
+        using var api = await fixture.CreateApiClientAsync(customer);
+
+        // Kart henüz yok: istekler hem kart açmada hem damgada yarışır. Biri 200, diğerleri 429; hiçbiri 500 değil.
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5)
+            .Select(_ => api.PostAsJsonAsync("/api/v1/tap", new { slug = shop.Slug, key = shop.DeviceKey })));
+
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Equal(4, responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests));
+
+        var card = Assert.Single((await api.GetFromJsonAsync<List<CustomerCardSummaryDto>>("/api/v1/me/cards"))!);
+        Assert.Equal(1, card.LifetimeStamps);
+    }
+
+    [E2EFact]
+    public async Task ConcurrentCardPageVisits_CreateOneCardWithoutErrors()
+    {
+        var customer = await fixture.CreateUserAsync(E2EFixture.CustomerRole, "ilk-ziyaret");
+        var shop = await fixture.CreateShopAsync(requiredStamps: 5, cooldownSeconds: 0);
+        using var web = await fixture.CreateWebClientAsync(customer.Email, customer.Password);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => web.GetAsync($"/s/{shop.Slug}")));
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+
+        using var api = await fixture.CreateApiClientAsync(customer);
+        Assert.Single((await api.GetFromJsonAsync<List<CustomerCardSummaryDto>>("/api/v1/me/cards"))!);
+    }
+
+    [E2EFact]
+    public async Task WebLogin_LocksAccountAfterRepeatedWrongPasswords()
+    {
+        var customer = await fixture.CreateUserAsync(E2EFixture.CustomerRole, "sifre-deneyen");
+        using var web = fixture.CreateClient();
+
+        HttpResponseMessage? last = null;
+        for (var i = 0; i < 5; i++)
+        {
+            last = await E2EFixture.PostFormAsync(web, "/Account/Login", new Dictionary<string, string>
+            {
+                ["Email"] = customer.Email,
+                ["Password"] = "yanlis-sifre-1",
+            });
+        }
+
+        Assert.Contains("kilitli", System.Net.WebUtility.HtmlDecode(await last!.Content.ReadAsStringAsync()));
+
+        // Doğru şifre de kilit süresince kabul edilmez.
+        var correct = await E2EFixture.PostFormAsync(web, "/Account/Login", new Dictionary<string, string>
+        {
+            ["Email"] = customer.Email,
+            ["Password"] = customer.Password,
+        });
+        Assert.Equal(HttpStatusCode.OK, correct.StatusCode);
+    }
+
     private async Task WithUserAsync(string userId, Func<UserManager<AppUser>, AppUser, Task> action)
     {
         using var scope = fixture.Factory.Services.CreateScope();

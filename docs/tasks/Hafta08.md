@@ -43,7 +43,7 @@ Branch: `zehra/week8` → PR → Aslınur review eder (D11: merge commit).
   - Girişte kilitli hesap için ayrı mesaj (önceden "şifre hatalı" diyordu).
   - Hata düzeltme: olmayan işletme adresi (`/s/olmayan`) 200 dönüyordu → 404.
 - [x] **Birim testleri:** `Week8Tests.cs` (hata sayfası metinleri, API hata eşlemesi, Türkçe Identity hataları).
-- [ ] **Yerelde doğrulama:** `dotnet build` + `DAMGIO_E2E_CONNECTION=… dotnet test` → tüm testler geçer, hiçbiri atlanmaz.
+- [x] **Yerelde doğrulama:** `dotnet build` + `DAMGIO_E2E_CONNECTION=… dotnet test` → tüm testler geçer, hiçbiri atlanmaz.
 - [ ] **iOS kasiyer ekranı → `/api/v1/desk/...`** (damgio-ios, 6. haftadan devreden).
 
 ## Aslınur — Mobil Tarayıcı Uyumu, Performans ve Kod Temizliği
@@ -51,23 +51,23 @@ Branch: `zehra/week8` → PR → Aslınur review eder (D11: merge commit).
 Branch: `aslinur` (ya da `aslinur/week8`) → PR → Zehra review eder.
 
 **Mobil tarayıcı uyumu**
-- [ ] iPhone Safari ve Android Chrome'da (ya da tarayıcının cihaz modu, 375 px genişlik) şu sayfaları gez: `/s/{slug}`, `/s/{slug}/history`, `/Account/Login`, `/Account/Register`, `/Desk`, `/Desk/History/{id}`, `/hata/404`.
-- [ ] Yatay kayma olmasın: geniş tablolar (`/Admin/Reports`, `/Admin/Summary`, `/Users`, `/Shops`, `/Desk/History`) `table-responsive` içinde.
-- [ ] Dokunma hedefleri en az ~44 px (kasa panelindeki Damga / Ödül düğmeleri, sayfalama).
-- [ ] Formlarda doğru klavye: telefon `type="tel"`, e-posta `type="email"`, `autocomplete` alanları.
-- [ ] Menü: `navbar-expand-sm` küçük tablette sıkışıyor mu kontrol et; menüdeki "Hafta 4" rozetini kaldır.
-- [ ] Bulgular `docs/ENGINEERING.md` iş günlüğüne.
+- [ ] *(375 px cihaz modunda doğrulandı; gerçek telefonda denenmedi)* iPhone Safari ve Android Chrome'da (ya da tarayıcının cihaz modu, 375 px genişlik) şu sayfaları gez: `/s/{slug}`, `/s/{slug}/history`, `/Account/Login`, `/Account/Register`, `/Desk`, `/Desk/History/{id}`, `/hata/404`.
+- [x] Yatay kayma olmasın: geniş tablolar (`/Admin/Reports`, `/Admin/Summary`, `/Users`, `/Shops`, `/Desk/History`) `table-responsive` içinde.
+- [x] Dokunma hedefleri en az ~44 px (kasa panelindeki Damga / Ödül düğmeleri, sayfalama).
+- [x] Formlarda doğru klavye: telefon `type="tel"`, e-posta `type="email"`, `autocomplete` alanları.
+- [x] Menü: `navbar-expand-sm` küçük tablette sıkışıyor mu kontrol et; menüdeki "Hafta 4" rozetini kaldır.
+- [x] Bulgular `docs/ENGINEERING.md` iş günlüğüne.
 
 **Performans**
-- [ ] Salt okunur sorgularda `AsNoTracking()` eksik olanları tamamla (özellikle `CustomerCardController`, `CustomerController`, `ProgramsController`).
-- [ ] Admin rapor / özet sayfalarında N+1 sorgu var mı bak (`dotnet run` logunda EF SQL sayısı).
-- [ ] Sık filtrelenen alanlar için indeks gerekip gerekmediğini değerlendir (`StampEvents.CreatedAt`, `StampEvents.Type`); gerekirse migration.
-- [ ] `AddResponseCompression` + statik dosyalar için önbellek başlıkları.
+- [x] Salt okunur sorgularda `AsNoTracking()` eksik olanları tamamla (özellikle `CustomerCardController`, `CustomerController`, `ProgramsController`).
+- [x] Admin rapor / özet sayfalarında N+1 sorgu var mı bak (`dotnet run` logunda EF SQL sayısı).
+- [x] Sık filtrelenen alanlar için indeks gerekip gerekmediğini değerlendir (`StampEvents.CreatedAt`, `StampEvents.Type`); gerekirse migration.
+- [x] `AddResponseCompression` + statik dosyalar için önbellek başlıkları.
 
 **Kod temizliği**
-- [ ] `CustomerController.Tap` (API) damga mantığını kendi içinde tekrar ediyor: `StampRules` + satır kilidi (`DeskService` gibi) kullanmıyor → ortak kurala taşı (D07/D08 tek yerde).
-- [ ] Kullanılmayan şablon kodu: `HomeController.Privacy` + `Views/Home/Privacy.cshtml`.
-- [ ] Derleme uyarılarını sıfırla, `dotnet format`.
+- [x] `CustomerController.Tap` (API) damga mantığını kendi içinde tekrar ediyor: `StampRules` + satır kilidi (`DeskService` gibi) kullanmıyor → ortak kurala taşı (D07/D08 tek yerde).
+- [x] Kullanılmayan şablon kodu: `HomeController.Privacy` + `Views/Home/Privacy.cshtml`.
+- [x] Derleme uyarılarını sıfırla, `dotnet format`.
 
 ---
 

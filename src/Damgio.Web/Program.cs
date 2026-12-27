@@ -4,8 +4,8 @@ using Damgio.Infrastructure.Data;
 using Damgio.Web.Auth;
 using Damgio.Web.Models.Api.Common;
 using Damgio.Web.Services;
-using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);

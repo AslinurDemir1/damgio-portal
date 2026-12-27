@@ -130,6 +130,16 @@ unhandled exceptions → `/Home/Error` (outside Development). Identity errors ar
 
 Newest first.
 
+### 2026-12-27 — Gap review after Week 9: migration, first-tap race, login lockout, packages, mobile
+
+- Migration: `AddStampEventsCreatedAtTypeIndex` had no `[DbContext]` attribute, so EF Core ignored it and the index was never created. Added the designer file; run `dotnet ef database update` once on existing databases. `MigrationTests` fails if a migration class is not discovered or the model has unmigrated changes.
+- First tap: concurrent first `POST /api/v1/tap` requests hit the unique index and returned 500. Card opening + row lock now live in `Services/StampCardStore.cs`, shared by the API tap, the web tap and the card page.
+- Web login counts failed attempts (5 → lockout), like `auth/token`; before, only the API did.
+- Packages: ASP.NET Core / EF Core 10.0.13 → 10.0.16, `Microsoft.Bcl.Cryptography` pinned to 10.0.16 (GHSA-47j5-f64q-w7xc, GHSA-jhxf-6qff-p2jg). Build has 0 warnings; `.editorconfig` matches the code style in use.
+- Mobile (375 px emulation, not a physical phone): `/Admin` no longer scrolls sideways; form fields are 44 px high with 16 px text (iOS Safari zooms on smaller text).
+- Performance: admin pages run a constant number of SQL queries regardless of shop count (no N+1); the card page loads only the last 5 events.
+- Tests: `MigrationTests.cs`, three new cases in `SecurityEndToEndTests.cs`.
+
 ### 2026-12-27 — Week 9: security review
 
 - JWT revocation: tokens carry `ssh`; `OnTokenValidated` compares it with the user's current security stamp. Locked, deleted or re-roled users get 401 at once instead of after token expiry (120 min). Tokens issued before this change are rejected; clients sign in again.

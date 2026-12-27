@@ -60,6 +60,7 @@ public class DeskApiController : ControllerBase
     /// <response code="200">Bulunan kartlar</response>
     /// <response code="400">Arama metni geçersiz</response>
     /// <response code="403">Bu işletmede yetki yok</response>
+    /// <param name="cancellationToken">İstek iptal belirteci</param>
     [HttpGet("shops/{shopId:int}/cards")]
     [ProducesResponseType(typeof(IEnumerable<DeskCardDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]

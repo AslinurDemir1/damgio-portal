@@ -9,6 +9,9 @@
 *.local.txt
 appsettings.Production.json
 
+# Local .NET SDK copy
+.dotnet_sdk/
+
 # User-specific files
 *.rsuser
 *.suo

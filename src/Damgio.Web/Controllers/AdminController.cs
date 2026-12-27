@@ -168,7 +168,7 @@ public class AdminController : Controller
         var current = events.Where(e => e.CreatedAt >= currentStart).ToList();
         var previous = events.Where(e => e.CreatedAt < currentStart).ToList();
 
-        SummaryKpiViewModel Kpi(string label, int cur, int prev) => new()
+        static SummaryKpiViewModel Kpi(string label, int cur, int prev) => new()
         {
             Label = label,
             Current = cur,
