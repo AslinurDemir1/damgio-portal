@@ -244,6 +244,13 @@ body {
     justify-content: center;
   }
 
+  /* 16px: iOS Safari zooms the page when a focused field has a smaller font. */
+  .form-control,
+  .form-select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
   .pagination {
     gap: 0.25rem;
   }
