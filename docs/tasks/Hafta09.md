@@ -17,7 +17,7 @@
 ## Testler
 - [x] `Week9Tests.cs`: yetki taraması, damga özeti kuralları.
 - [x] `EndToEnd/SecurityEndToEndTests.cs`: kilitli hesap, alınan kasiyer rolü, 5 eşzamanlı dokunuş.
-- [ ] **Yerelde doğrulama:** `DAMGIO_E2E_CONNECTION` tanımlıyken `dotnet test`.
+- [x] **Yerelde doğrulama:** `DAMGIO_E2E_CONNECTION` tanımlıyken `dotnet test`.
 
 ## Not
 Bu sürümden önce alınmış token'lar geçersiz olur; kullanıcılar bir kez yeniden giriş yapar.

@@ -24,6 +24,9 @@ public static class ApiAuthenticationExtensions
     /// Registers <see cref="JwtOptions"/>, <see cref="IJwtTokenService"/>, the JWT bearer handler and the
     /// <see cref="ApiAuthDefaults.Scheme"/> policy scheme. Call after <c>AddInfrastructure</c> (Identity).
     /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">Source of the <c>Jwt</c> section.</param>
+    /// <param name="environment">Decides whether a missing signing key is an error.</param>
     /// <param name="usesEphemeralKey">
     /// True when no <c>Jwt:SigningKey</c> was configured in Development and a random per-process key is used
     /// (tokens stop working after a restart). Outside Development a missing key is a startup error (D10).
